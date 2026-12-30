@@ -32,3 +32,8 @@ The documents are in [`docs/`](./docs/index.md), starting from its index:
 - [OASF and AGNTCY, evaluated](./docs/oasf-and-agntcy.md): a field-by-field
   mapping read from the schema itself, not built — the answer written down
   rather than left open.
+- [Team sessions over A2A](./docs/team-sessions.md): one session where
+  people and several agents talk by `@mention` — the design (a small A2A
+  extension, a relay, native coding agents bridged in from a person's
+  machine), [what we learned](./docs/team-sessions-findings.md), and
+  [what is built and what is open](./docs/team-sessions-status.md).

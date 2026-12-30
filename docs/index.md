@@ -2,7 +2,8 @@
 
 How an agent hands work to other agents over the protocols they already
 speak — A2A and ACP — and what those protocols cannot say about that work
-today. The documents here are written from things that were built and run,
+today; and how people and several agents talk in one session over the
+same protocols. The documents here are written from things that were built and run,
 not from a reading of the specifications, and they grow as the work does.
 Where building something contradicted what we had written, the earlier
 document is corrected and the correction is said out loud.
@@ -94,6 +95,29 @@ any `fasta2a`-based worker today, Datalayer's production ones included.
 Neither is this project's bug to fix; both are recorded as tests holding
 today's actual behaviour, so a `fasta2a` fix shows up as a newly-failing
 assertion rather than a silent gap.
+
+## Team sessions over A2A
+
+A different shape from delegation: one session where people and several
+agents talk, a person names an agent with `@`, and the agent answers there
+for everybody to read.
+
+1. [The design](./team-sessions.md) — why a second, small A2A extension
+   rather than a protocol, the relay, the four values the extension carries,
+   who each participant is, the rules (text only across accounts, no
+   chaining, policy follows the account an agent is run as), how a person's
+   own Claude Code, Codex or VS Code Copilot is bridged in, what each engine
+   can and cannot do, and a table placing it beside A2A, ACP, MCP and the
+   orchestration extension.
+2. [What we learned](./team-sessions-findings.md) — where A2A fits a
+   session with people in it and where it falls short, why a person's bearer
+   must not be forwarded across accounts and what replaces it, a mention as
+   a prompt-injection channel, what a session may make a local coding agent
+   do, the failure modes, the speed lessons, and what a terminal multiplexer
+   does differently.
+3. [What is built, and what is open](./team-sessions-status.md) — seen
+   live, built and not yet drilled live, designed and not built, said
+   apart; and the open questions.
 
 ## Chapters to come
 
