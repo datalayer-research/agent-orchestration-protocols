@@ -2,17 +2,16 @@
 
 Part of [Agent Orchestration Protocols](./index.md).
 
-Section 12's Phase 4 asks whether the [`AgentDescriptor`](./strategy.md) maps
-to [OASF](https://github.com/agntcy/oasf) records and whether
-[AGNTCY](https://github.com/agntcy) directory integration is worth the
-coupling — "the answer is written down with the mapping or the reason there
-is none" (ORCHESTRATOR.md, O4-02). This is that answer, built from the
-schema itself rather than from the marketing description of it: the actual
+Does the agent descriptor of the canonical model map to
+[OASF](https://github.com/agntcy/oasf) records, and is
+[AGNTCY](https://github.com/agntcy) directory integration worth the
+coupling? This is the answer, read from the schema itself: the
 `record.json`, `locator.json`, `a2a_data.json` and `descriptor.json` object
 schemas at
 [github.com/agntcy/oasf](https://github.com/agntcy/oasf/tree/main/schema/objects),
-read field by field against the descriptor `core/datalayer_core/orchestration/descriptor.py`
-already builds from an A2A card, an ACP entry, and a Datalayer agentspec.
+field by field against the `AgentDescriptor` that
+`datalayer_core.orchestration.descriptor` builds from an A2A card, an ACP
+entry, and a Datalayer agentspec. The export is not built.
 
 ## What OASF is
 
@@ -22,7 +21,7 @@ agentic application — name, version, skills, where to find it — and the
 are pushed and pulled by content identifier (CID), optionally signed
 (`dirctl push record.json --sign`), and found again through a routing and
 search layer, self-hosted or against Outshift's hosted directory. Nothing
-here competes with A2A, ACP or the extension of §7.2 — a Record can *point
+here competes with A2A, ACP or [the extension](./extension-v1.md) — a Record can *point
 at* an A2A endpoint, the way a library catalogue card points at a book
 rather than being one.
 
@@ -45,7 +44,7 @@ rather than being one.
 Four fields (`name`, `version`, `description`, `skills`) map directly and
 losslessly. `authors` and `created_at` are provenance OASF asks every record
 to carry and the descriptor has no field for — not a gap in the mapping, a
-thing Datalayer records elsewhere (an artifact's provenance, section 5.4)
+thing Datalayer records elsewhere (an artifact's provenance)
 that would have to be assembled for the OASF document rather than read off
 the descriptor.
 
@@ -56,9 +55,8 @@ The load-bearing finding. OASF's `locator.type` is a closed enum:
 url`. Every one of them is a place to **download** the thing the record
 describes — a chart, an image, a package, a tarball. None of them is *ask
 this agent to do something*, which is what a `ProtocolEndpoint` is. Reading
-`endpoints` into `locators` would be the same mistake section 7.2's report
-already named once, mapping a human-facing field onto a machine contract
-because the two happen to both be strings — here, mapping *where to fetch
+`endpoints` into `locators` would be mapping a human-facing field onto a machine contract
+because the two happen to both be strings. Here it is mapping *where to fetch
 the artifact* onto *where to send it a message* because both happen to be
 URLs.
 
@@ -67,8 +65,8 @@ OASF already has the right place for this, and it is not a locator: the
 Its `card_data` field is deprecated as of OASF 1.0.0 in favour of
 `module.artifact` — an OCI-style [`descriptor`](https://raw.githubusercontent.com/agntcy/oasf/main/schema/objects/descriptor.json)
 (`media_type`, `size`, `digest`, `urls`) referencing the card by content hash
-rather than inlining it. That is precisely what `to_agent_card()` already
-produces (O0-08): the mapping does not need a second representation of an
+rather than inlining it. That is what `to_agent_card()`
+produces: the mapping does not need a second representation of an
 A2A endpoint, it needs the existing card content-addressed and referenced
 from an `a2a_data` module. The same shape would carry an ACP entry once OASF
 or a Datalayer extension module names one; `agentspec_communication_protocol_a2a.json`
@@ -81,7 +79,7 @@ descriptor that is already protocol-neutral.
 OASF's `skills` array is classified against OASF's own taxonomy — a
 different axis from `capabilities`, the closed, dotted vocabulary
 `agents.discover` matches on (`notebook.validate`, `data.analyse`, …, 17
-entries as of O2-07). This is the identical distinction section 5.1 already
+entries). This is the distinction the descriptor itself
 draws between a descriptor's `skills` (human-facing) and `capabilities` (a
 scheduling contract), and OASF's `modules` mechanism — "a flexible
 mechanism to extend records with additional information in a modular and
@@ -97,13 +95,11 @@ depends on for OASF's open one.
 `authentication`, `data_classifications`, `trust_level`, `runtime`, `cost`,
 `latency`, `availability` — seven of the descriptor's fourteen fields appear
 nowhere in the Record schema's surface. Consistent with how `from_agent_card`
-and `from_agentspec` already report what a source format cannot state
-(section 5.1) rather than inventing a value, an OASF export would report
+and `from_agentspec` report what a source format cannot state
+rather than inventing a value, an OASF export would report
 these as gaps unless a second Datalayer module were defined to carry them —
 which is a real design decision (one module or several; whether cost and
-trust belong in the same one) and not one to take unprompted, for the same
-reason O4-03's native adapters wait on demand rather than being built ahead
-of it.
+trust belong in the same one) and not one to take without a user asking for the export.
 
 ## Directory integration is a deployment decision, not a schema one
 
@@ -129,10 +125,7 @@ an `a2a_data` module wrapping the existing card as a content-addressed
 artifact, a `datalayer_capabilities` module for the dotted vocabulary, and a
 gap report for the seven fields with no OASF home — and *running or
 depending on* a directory server is a separate, later decision that the
-export does not force. Neither is built now: section 12 frames Phase 4 as
-demand-driven, and there is no reported demand for either yet. This
-document is what "the reason there is none" looks like when the reason is
-"not yet, and here is exactly what it would take."
+export does not force. Neither is built: nobody has asked for either.
 
 ## Sources
 

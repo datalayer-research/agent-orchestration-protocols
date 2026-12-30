@@ -20,7 +20,7 @@ that translates commands down and observations up — reporting explicitly
 what it cannot do rather than answering as if it had.
 
 **2. Use the protocols that exist.** A2A is the durable remote binding, ACP
-the interactive one for IDEs and coding agents, MCP the tool and context
+the interactive one for IDEs and native agents, MCP the tool and context
 binding. The gap report is the evidence for the only thing we propose adding:
 [nine fields](./gaps.md) A2A cannot express about delegated work. Nobody
 needs another general agent communication protocol, and proposing one would
@@ -53,10 +53,10 @@ because a mesh is much harder to make recoverable, auditable or affordable.
 
 Every field in the [gap table](./gaps.md) was declared missing by an adapter,
 skipped by a conformance scenario, or seen missing in a working two-protocol
-run. Three fields the scope started with were [removed](./out-of-scope.md)
-because no scenario needed them. That rule — *one gap, one field, and a
-named scenario or it goes* — is the whole difference between an extension a
-standards body might take and a wish list.
+run. Three candidate fields are [left out](./out-of-scope.md) because no
+scenario needs them. That rule (*one gap, one field, and a named scenario or
+it goes*) is the whole difference between an extension a standards body
+might take and a wish list.
 
 Keeping every field optional and capability-negotiated is the other half.
 A plain A2A worker that implements none of it still runs, with
@@ -64,22 +64,12 @@ A plain A2A worker that implements none of it still runs, with
 An extension that a worker had to implement to participate would be a
 protocol wearing a smaller word.
 
-## How it is being built
+## What is built
 
-In order, each phase ending in something demonstrable rather than a
-milestone:
-
-1. **The canonical model and two adapters** — one scenario running over A2A
-   and ACP with no orchestration logic that knows which. Done; the evidence
-   is [the method](./method.md) and the gap report.
-2. **A durable control plane** — executions that outlive the process that
-   dispatched them. Done; see [the chapter](./durable-control-plane.md).
-3. **Execution trees** — children requested rather than taken, authority
-   narrowing at every level. Done; see [the chapter](./execution-trees.md).
-4. **The extension, published** — specification, reference agents, a public
-   conformance suite, and interoperability traces rather than a proposal.
-5. **Ecosystem** — descriptor mappings, directory integration, and native
-   framework adapters where A2A and ACP genuinely cannot reach.
-
-Phases 1 to 3 are built and running. Phase 4 is what the gap report exists
-to feed.
+| Part | State |
+|---|---|
+| The canonical model and two adapters: one scenario over A2A and ACP, with no orchestration logic that knows which | Built. See [the method](./method.md) and [the gap table](./gaps.md) |
+| A durable control plane: executions that outlive the process that dispatched them | Built. See [the chapter](./durable-control-plane.md) |
+| Execution trees: children requested and not taken, authority narrowing at every level | Built. See [the chapter](./execution-trees.md) |
+| The extension, published: [specification](./extension-v1.md), [reference worker and public conformance suite](./reference-agents.md), [interoperability traces](./interoperability.md) | Built. Three fields are specified and not on the wire |
+| Ecosystem: descriptor mappings, directory integration, native framework adapters where A2A and ACP cannot reach | Not built. The OASF mapping is [written down](./oasf-and-agntcy.md) |

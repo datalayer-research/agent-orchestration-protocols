@@ -1,130 +1,118 @@
 # Agent Orchestration Protocols
 
-How an agent hands work to other agents over the protocols they already
-speak — A2A and ACP — and what those protocols cannot say about that work
-today; and how people and several agents talk in one session over the
-same protocols. The documents here are written from things that were built and run,
-not from a reading of the specifications, and they grow as the work does.
-Where building something contradicted what we had written, the earlier
-document is corrected and the correction is said out loud.
+Two subjects, over the protocols agents already speak (A2A, ACP, MCP):
 
-## The strategy
+- **Delegation.** One agent hands work to other agents. What A2A and ACP
+  cannot say about that work, and the optional extension that says it.
+- **Team Sessions.** People and several agents talk in one session, and a
+  person names an agent with `@`.
 
-[Why this shape](./strategy.md) — four claims (orchestration is not a
+Every page is written from code that runs and from its tests, not from a
+reading of the specifications. Each page states what exists and what is
+known now. The code is in four open-source packages:
+
+| Package | Version these pages describe | What it holds |
+|---|---|---|
+| [`agent-runtimes`](https://github.com/datalayer/agent-runtimes) | 1.14.28 | The runtime, the `agent` CLI, the orchestration adapters and their conformance scenarios |
+| [`agent-teams`](https://github.com/datalayer/agent-teams) | 1.1.14 | Team runs, the reference worker, and the team session logic (`agent_teams.mentions`) |
+| [`datalayer-agent-shield`](https://github.com/datalayer/agent-shield) | 0.2.43 | Policy enforcement: rules, approvals, signed receipts |
+| [`fasta2a`](https://github.com/datalayer/fasta2a) | 2.1.5 | The A2A server: extensions negotiation, optional gRPC serving |
+
+## Delegation
+
+### The strategy
+
+[Why this shape](./strategy.md): four claims (orchestration is not a
 transport; use the protocols that exist; the platform is authoritative, not
-the session; reference context rather than copying it), what is deliberately
-out of scope, why the proposal is an extension rather than a protocol, and
-the order it is being built in.
+the session; reference context, do not copy it), what is out of scope, why
+the proposal is an extension and not a protocol, and what is built.
 
-## What A2A and ACP could not express
+### What A2A and ACP cannot express
 
-The protocol gap report: one parent agent delegating the analysis of a real
-notebook to an A2A worker and to an ACP worker over one code path, a
-conformance suite of fifteen orchestration scenarios run against both, and
-the gaps both surfaced. Each gap maps to one proposed extension field, and
-three fields the scope started with do not survive the rule that a field
-needs a scenario that shows it.
+One parent agent delegates the analysis of a notebook to an A2A worker and
+to an ACP worker over one code path. Fifteen orchestration scenarios run
+against both. Each gap they show maps to one extension field.
 
-1. [How the gaps were found](./method.md) — the conformance suite, the
-   two-protocol example, and the rule the report is written to.
-2. [The gaps, and the field each one maps to](./gaps.md) — nine gaps, where
-   each showed up, and the scenario that needs its field.
-3. [Fields that no scenario needs](./out-of-scope.md) — pause and resume,
-   trace propagation, and worker release: why each is out of the first
-   version.
-4. [Two things that look like gaps and are not](./not-gaps.md) — `collect`
+1. [How the gaps were found](./method.md): the scenarios, the two-protocol
+   example, and the rule the report is written to.
+2. [The gaps, and the field each one maps to](./gaps.md): nine gaps, where
+   each shows, and the scenario that needs its field.
+3. [Fields that no scenario needs](./out-of-scope.md): pause of a worker in
+   mid-turn, trace propagation, and worker release.
+4. [Two things that look like gaps and are not](./not-gaps.md): `collect`
    and ACP `loadSession`.
-5. [What a plain worker still gets](./plain-workers.md) — the reduction a
-   worker that implements no extension field is reported, not hidden.
+5. [What a plain worker still gets](./plain-workers.md): the reduction for
+   a worker that implements no extension field is reported, not hidden.
 
-## A durable control plane
+### The extension, specified
 
-[What it took](./durable-control-plane.md) to make a delegation outlive the
-process that dispatched it: why dispatch moved into the durable worker, why
-an ending nobody saw is unknown rather than failed, why a retry needs its own
-run, and where the fifteen scenarios are actually proved. Several of these
-are corrections to what the strategy assumed.
+[The normative document](./extension-v1.md): the URI, how it is negotiated
+on A2A and on ACP, the one-key envelope, the fields each side sends, the one
+method, and the fields that are specified and not on the wire. Optional
+throughout: a worker that implements none of it still runs.
 
-## Execution trees
+### A durable control plane
 
-[What changes](./execution-trees.md) when a worker becomes an orchestrator:
-children requested rather than taken, an authority split between the identity
-service and the control plane that replaced a single stronger enforcement
-point, two budgets that look like one, why retry had to become a rerun, and
-why the team specification turned out to describe a tree already.
+[The shape](./durable-control-plane.md) that makes a delegation outlive the
+process that dispatched it: dispatch inside the durable worker, an unseen
+ending recorded as unknown, one run per attempt, and where the fifteen
+scenarios are proved.
 
-## The extension, specified
+### Execution trees
 
-[The normative document](./extension-v1.md): the URI, how it is negotiated on
-A2A and on ACP, the one-key envelope, the fields each side sends, the one
-method, and — marked as such — the fields that are specified because a
-scenario needs them and are not yet on the wire. Optional throughout: a worker
-implementing none of it still runs.
+[A worker that is an orchestrator](./execution-trees.md): children are
+requested and not taken, authority is split between the identity service
+and the control plane, two budgets, a retry is a rerun, and a team is a
+tree.
 
-## OASF and AGNTCY, evaluated
-
-[The mapping](./oasf-and-agntcy.md), read from the schema rather than from
-its description: four of eleven `Record` fields match the descriptor
-exactly, `locators` is a download pointer and not where an endpoint goes,
-`modules` is the right extension point for both the endpoint and the
-capability vocabulary, seven descriptor fields have no OASF home yet, and
-directory publication is a separate deployment decision the schema mapping
-does not force. Not built — Phase 4 is demand-driven and there is none yet —
-but the answer is written down rather than left open.
-
-## Reference agents, and a public conformance suite
+### Reference agents, and a public conformance suite
 
 [The worker, and the tests](./reference-agents.md): the smallest thing that
-speaks the extension correctly — no model, no framework beyond `fasta2a`, no
-Datalayer control plane — driven over real ASGI HTTP by hand-built JSON-RPC
-requests matching the normative wire shapes directly. Six scenarios,
-runnable by anyone against their own worker.
+speaks the extension, with no model and no Datalayer control plane, driven
+over ASGI HTTP by hand-built JSON-RPC requests. Six scenarios, runnable by
+anyone against their own worker.
 
-## Interoperability
+### Interoperability
 
-[Traces](./interoperability.md) of a standard A2A client against the
-reference worker, and of Datalayer's own dispatch pattern against a worker
-that has never heard of this extension — against `a2a-sdk`, the A2A
-project's own reference implementation, pinned and independent of
-`fasta2a`. Looking for a trace found two real, previously undocumented
-gaps between what `fasta2a` actually serves and what the specification
-requires: a card missing its required `url`, and a `message/send` result
-wrapped where the spec wants it bare — the second one load-bearing enough
-that no specification-conformant client can complete a basic send against
-any `fasta2a`-based worker today, Datalayer's production ones included.
-Neither is this project's bug to fix; both are recorded as tests holding
-today's actual behaviour, so a `fasta2a` fix shows up as a newly-failing
-assertion rather than a silent gap.
+[Traces](./interoperability.md) of an `a2a-sdk` client against the
+reference worker, and of Datalayer's dispatch against a worker built on
+`a2a-sdk` alone. The reference worker's `fasta2a` serves A2A 1.0 shapes and
+`a2a-sdk` 0.3.26 reads A2A 0.3 shapes, so that client cannot read the card
+or the first result. The other direction completes.
 
-## Team sessions over A2A
+### OASF and AGNTCY, evaluated
 
-A different shape from delegation: one session where people and several
-agents talk, a person names an agent with `@`, and the agent answers there
-for everybody to read.
+[The mapping](./oasf-and-agntcy.md), read from the schema: four of eleven
+`Record` fields match the descriptor exactly, `locators` is a download
+pointer and not where an endpoint goes, `modules` is the extension point
+for the endpoint and the capability vocabulary, and seven descriptor fields
+have no OASF home. Not built.
 
-1. [The design](./team-sessions.md) — why a second, small A2A extension
-   rather than a protocol, the relay, the four values the extension carries,
-   who each participant is, the rules (text only across accounts, no
-   chaining, policy follows the account an agent is run as), how a person's
-   own Claude Code, Codex or VS Code Copilot is bridged in, what each engine
-   can and cannot do, and a table placing it beside A2A, ACP, MCP and the
-   orchestration extension.
-2. [What we learned](./team-sessions-findings.md) — where A2A fits a
-   session with people in it and where it falls short, why a person's bearer
-   must not be forwarded across accounts and what replaces it, a mention as
-   a prompt-injection channel, what a session may make a local coding agent
-   do, the failure modes, the speed lessons, and what a terminal multiplexer
-   does differently.
-3. [What is built, and what is open](./team-sessions-status.md) — seen
-   live, built and not yet drilled live, designed and not built, said
-   apart; and the open questions.
+## Team Sessions
 
-## Chapters to come
+One session where people and several agents talk. A person names an agent
+with `@`, and the agent answers there for everybody to read.
 
-Written as the work they describe is built and measured:
+1. [The design](./team-sessions.md): a second, small A2A extension, the
+   relay, the signed token a mention is sent with, who each participant is,
+   the rules (text only across accounts, no chaining, policy follows the
+   account an agent is run as), how native agents (Claude Code, Codex, VS
+   Code Copilot) attach, presence and post limits, where policy is
+   enforced, what each engine can do, and a table beside A2A, ACP, MCP and
+   the orchestration extension.
+2. [Findings](./team-sessions-findings.md): where A2A fits a session with
+   people in it and where it falls short, why a person's sign-in is never
+   forwarded, a mention as a prompt-injection channel, what a session may
+   make a local agent do, failure modes, observed behaviour and measured
+   cost.
+3. [Status](./team-sessions-status.md): what works on the hosted platform,
+   what is implemented and not yet deployed, what is not built, the known
+   limits and the open questions.
 
-- **What orchestration costs** — the overhead measures: acceptance latency,
-  time to first worker event, context bytes referenced against copied, and
-  the tokens orchestration itself adds.
+## Not written
+
+**What orchestration costs**: acceptance latency, time to first worker
+event, context bytes referenced against copied, and the tokens
+orchestration itself adds. Not measured.
 
 Read more on <https://datalayer.ai/research/agents/orchestration-protocols>.

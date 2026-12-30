@@ -2,8 +2,8 @@
 
 Part of [Agent Orchestration Protocols](./index.md).
 
-A protocol gap report, written from two things that were built rather than
-from a reading of the two specifications. Both live in the open-source
+A protocol gap report, written from two things that run and not from a
+reading of the two specifications. Both are in the open-source
 [`agent-runtimes`](https://github.com/datalayer/agent-runtimes) repository:
 
 - **The conformance suite** (`agent_runtimes/tests/orchestration`): the nine
@@ -16,8 +16,8 @@ from a reading of the two specifications. Both live in the open-source
   skipped quoting the adapter's own declared reason, never a protocol name
   written into a test, and each binding's pass rate is reported at the end of
   a run. The other six of the fifteen are claims about the control plane and
-  the platform rather than about a protocol, and are proved where they belong
-  — [the table is in the durable chapter](./durable-control-plane.md#what-the-conformance-scenarios-are-actually-run-against).
+  the platform, not about a protocol, and are proved where they belong:
+  [the table is in the durable chapter](./durable-control-plane.md#where-the-conformance-scenarios-are-proved).
 - **The two-protocol example** (`examples/orchestration`): one objective — the
   analysis of a real notebook — delegated to an A2A worker and to an ACP worker
   over one code path, with the agent descriptor as the only difference. Both

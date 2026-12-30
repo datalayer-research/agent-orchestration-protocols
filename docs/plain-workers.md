@@ -2,7 +2,7 @@
 
 Part of [Agent Orchestration Protocols](./index.md).
 
-Every field above is optional and capability-negotiated, and the reduction is
+Every field of [the extension](./extension-v1.md) is optional and capability-negotiated, and the reduction is
 reported on the execution rather than hidden. A worker that has never heard of
 Datalayer keeps: created, assigned, running, completed, failed and cancelled;
 artifacts; and cancellation. It does not get an acceptance acknowledgement

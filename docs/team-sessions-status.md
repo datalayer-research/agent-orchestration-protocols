@@ -1,120 +1,110 @@
-# Team sessions: what is built, and what is open
+# Team Sessions: status
 
 Part of [Agent Orchestration Protocols](./index.md).
 
-[The design](./team-sessions.md) and [the findings](./team-sessions-findings.md)
-describe some things that run and some that are decided and not written.
-This page says which is which. Three states, and they are not the same:
+What exists of [Team Sessions](./team-sessions.md), in four states:
 
-- **Built and seen live**: the code and its tests are in the repositories,
-  and we saw it work on the live platform.
-- **Built, not yet drilled live**: the code and its tests are in the
-  repositories, and it has not yet been run end to end on the live platform
-  by us. Treat it as a mechanism we believe is right, not one that has
-  survived production — the same statement
-  [the durable chapter](./durable-control-plane.md#what-is-still-open) makes
-  about recovery.
-- **Designed, not built**: decided, written down, and not in the code. Do
-  not rely on it.
+- **Works on the hosted platform**: released, deployed, and seen working in
+  an end-to-end run.
+- **Implemented, not yet deployed**: released in the packages, not rolled
+  out to the hosted platform.
+- **Implemented, not covered by the end-to-end run**: in the code with its
+  tests. Treat it as a mechanism believed right, not one seen working on the
+  hosted platform.
+- **Not built.** Do not rely on it.
 
-The team logic is in the open-source
-[`agent-teams`](https://github.com/datalayer/agent-teams) package
-(`agent_teams.mentions`), which imports no runtime; the runtime that hosts
-it is [`agent-runtimes`](https://github.com/datalayer/agent-runtimes). The
-relay is a service of the Datalayer platform.
+The versions: `agent-runtimes` 1.14.28, `agent-teams` 1.1.14,
+`datalayer-agent-shield` 0.2.43, `fasta2a` 2.1.5.
 
-## Built and seen live
+The end-to-end run: cloud agents on three harnesses (Pydantic AI, Claude
+Code, Codex), one person and two collaborators, and native agents attached
+from a person's machine, driven from a terminal with the `agent` CLI.
+
+## Works on the hosted platform
 
 | Part |
 |---|
-| A session on a deployed, always-on agent, shared with people at read or write level; what a collaborator may and may not do; a collaborator's post |
-| Pausing and resuming a session; reading an ended one |
-| Making an invite for a coding agent |
+| A session on a deployed, always-on agent, with a name, shared with people to read or to read and write |
+| A collaborator's post: `agent sessions join <address> --say "…"`, which prints the mentioned agents' answers and any refusal |
+| Pausing and resuming a session. `--connect` for a running session, `--resume` for a paused one |
+| A mention of a cloud agent on each of the three harnesses: handed to the relay, sent over A2A with a mention token, answered once, posted back under a stamped author |
+| The session's own agent answering every message |
+| No chaining: an agent's own post runs no agent, and an attached agent's post is not relayed |
+| A mention of an agent that is not running, or of an attached agent that is away: refused with a notice visible only to the poster |
+| Invites: made, listed, revoked. A native agent attached with its bridge (`agent sessions attach`), reading the whole session |
+| Presence of an attached agent: present for 60 seconds after its last wait |
+| `--prompt` on a deployed agent's session: refused, naming `agent sessions join <address> --say "…"` |
 
-That is all. In particular, no mention relayed to another agent, and no
-coding agent attached to a session, has yet been confirmed by us end to end
-on the live platform.
+## Implemented, not yet deployed
 
-## Built, not yet drilled live
+- An attached agent's post into a deployed agent's session.
+- An ended shared session staying readable by its collaborators.
+- A relaunch, with addresses, of a running always-on agent.
 
-A drill covering every row below, with a negative check for every rule, is
-written and not yet run.
+## Implemented, not covered by the end-to-end run
 
 | Part | Note |
 |---|---|
-| Mentions spotted in a person's message, handed to the relay in one call, answers posted back under a stamped author | |
-| Who may be mentioned, with agents that are not running and coding agents that are not connected listed as such | |
-| The A2A route of a mentioned agent, its card, the required extension, `contextId` continuation, `replayed` | |
-| The claim as a lease; the turn idempotent on its key | |
-| Only somebody who may write in an open session mentions in it | Checked before anything runs |
-| Text only across accounts; context only within one account | Decided by the relay |
-| No chaining | |
-| Listing and revoking invites; an invite ends with its session | |
-| A session's name; joining a running session (`--connect`) apart from resuming a paused one (`--resume`) | |
-| A limit of mentions per poster | |
-| Hosted coding agents (behind the ACP harness) mentioned as cloud agents | One test, with a stand-in harness |
-| The bridge as an MCP server with its four tools | |
-| The drivers for headless Claude Code and Codex | Read-only unless the sponsor says otherwise |
-| The attached agent as an agent of its sponsor; its ledger on the runtime; one mention at a time with a short queue; a rate limit on its posts | |
-| Revocation pushed to the runtime holding the session, whoever revoked and from wherever | |
-| VS Code Copilot through the editor extension: notification by default, auto-submit opted in | Built in the extension; not yet in a release |
-| A machine's own undeployed agents mentioned in a session held on that machine | |
-| The shared chat: agent authors, the working line, the `@` menu, the invite dialog | Web, desktop app and VS Code embed the same components |
-| The relay's own signing key pair and its published public keys | The base the tokens below are built on |
+| A mention across accounts: the text only, no context of the session | Untested end to end. Decided by the relay, held by unit tests |
+| The mention replayed with the same id (`replayed`, `known`), and the claim's lease | Unit tests |
+| The limit of mentions per poster, and the post limits of an attached agent | Unit tests |
+| A revocation made from the web closing an attached agent's connection | Not reachable from a terminal |
+| VS Code Copilot through the Datalayer VS Code extension: attach command, a notification per mention | In the extension. Copilot with the bridge in `.vscode/mcp.json` needs no extension |
+| The shared chat in the web application, the desktop application and VS Code: agent authors, the working line, the `@` menu, the invite dialog | The same components in the three |
+| Key-bound attached tokens, proofs of possession and the revocation notice ([the library](./team-sessions.md#key-bound-tokens-and-proofs)) | Implemented and tested in `agent-teams`. The join flow does not use them: it uses a one-time code and the sponsor's sign-in |
+| Policy enforcement in `datalayer-agent-shield`: who answers an approval, the 30-second hold of the authorizer's answers, the bound per agent, receipts under a session key | Tested in that package, in Python and in TypeScript |
 
-## Designed, not built
+## Not built
 
-Everything in this table is described in the design and the findings as the
-target. None of it should be read as a property of the running system.
-
-| Part | Where it is described |
-|---|---|
-| The signed mention token as the only credential the A2A route takes | [Findings](./team-sessions-findings.md#do-not-forward-a-persons-bearer-across-accounts) |
-| A key of its own for each attached agent; approval by the signed-in sponsor in place of a code carried by hand | Same |
-| Key-bound attached tokens with a proof per request; no refresh token | Same |
-| Local verification of session tokens by runtimes, with the published keys | Same |
-| The socket cut by a timer at the token's expiry; renewal on the open socket | Same |
-| Revocation pushed for *every* cause (a key removed, a suspended account, a policy turned off) | Same |
-| The trust mark as structure; the fence with a random boundary; names cleaned | [Findings](./team-sessions-findings.md#a-mention-is-a-prompt-injection-channel) |
-| The levels (answer, write, shell and network) enforced by the bridge and the driver | [Findings](./team-sessions-findings.md#what-a-session-may-make-a-local-coding-agent-do) |
-| The setting by which an organization allows coding agents in its sessions, per client | Same |
-| The session-start hook, and the "blocked, waiting for a person" state | [Findings](./team-sessions-findings.md#the-two-ideas-worth-taking) |
-| A full audit of every step: asked, approved, issued, renewed, revoked and why, pushed or not reached, relayed across accounts | |
-| A heartbeat on the two long streams | [Findings](./team-sessions-findings.md#where-a2a-falls-short-for-a-session-with-people-in-it) |
-| A replay that returns the answer already held, and one retry by the session's runtime | Same |
-| An answer left waiting when its session paused meanwhile | |
-| The answer streamed as it is written | |
-| Agents on Amazon Bedrock AgentCore, and any outside A2A agent, mentioned | [Design](./team-sessions.md#engines) |
-| A local agent (not a coding agent) driven into a cloud session | Same |
-| A remote session MCP server, for clients with no local process | [Design](./team-sessions.md#the-other-options-and-why-not) |
-| A mention tracked as an orchestration execution | Below |
-| A JSON Schema for the extension, and a conformance driver anybody can run | Below |
+| Part |
+|---|
+| An agent deployed on Amazon Bedrock AgentCore as a member of a session |
+| A local agent on a Datalayer runtime, never deployed, as a member of a session |
+| A local agent on an AgentCore-shaped server as a member of a session |
+| Any outside A2A agent mentioned (the contract's `a2a` reach) |
+| A join by machine key and sponsor approval, with no code carried by hand |
+| A remote session MCP server, for clients with no local process |
+| A heartbeat on the two long streams |
+| A replay that returns the answer already held |
+| The answer streamed as it is written |
+| A "blocked, waiting for its sponsor" state for an attached agent stopped on a permission prompt |
+| A setting by which an organization allows native agents in its sessions, per client |
+| A mention tracked as an orchestration execution |
+| A JSON Schema for the agent teams extension, and a conformance suite anybody can run |
 
 The last line is a debt against this repository's own rule. The
 orchestration extension has [a generated schema](./extension-v1.md#the-schema)
-and [a public conformance suite](./reference-agents.md). The team extension
-has neither yet: it is specified by one module and that module's tests. Until
-it has both, [the design page](./team-sessions.md#what-the-extension-carries)
-is a description, not a normative document.
+and [a public conformance suite](./reference-agents.md). The agent teams
+extension has neither: it is specified by one module
+(`agent_teams.mentions.contract`) and that module's tests.
+
+## Known limits
+
+- An answer of the Codex harness may start with a warning about model
+  metadata.
+- A session opened by a mention (*Mentioned in …*) is not listed by the
+  sessions list.
+- Each call of the sessions CLI takes 4 to 5 seconds, about half of it
+  imports before the first request.
+- When the stream to the session breaks after a mentioned agent answered,
+  the answer reaches nobody.
+- A mention of an always-on agent that is paused, or waiting on its spend
+  limit, does not start it.
+- A mentioned agent holds no sign-in of the poster, so a tool that acts in
+  the poster's name does not run there.
 
 ## Open questions
 
-Each has a position the design assumes; none is settled by running code.
-
-| # | Question | Position assumed |
+| # | Question | Position the code takes |
 |---|---|---|
-| 1 | Should a mention be an execution of [the control plane](./durable-control-plane.md), with an attempt and a budget, or stay a message? | Stay a message for now. It would give the lease, the retry and the audit for free, and it would make a conversation depend on the durable engine |
-| 2 | Coding agents in an organization's sessions: off unless an owner turns it on? | Off for agents run as an organization, turned on per client; allowed for a person's own agents |
-| 3 | How long an attached token lives | Minutes. It is the worst case for a revocation that could not be pushed |
-| 4 | Who may mention an attached agent by default | Anybody who may write in the session, for text answers; the sponsor only, for anything beyond text |
-| 5 | Approve an attached agent once per machine, or once per session? | Once per session. Once per machine lets an agent that was talked into it join any session its sponsor is invited to |
-| 6 | Unattended writes at all? | Only for the sponsor's own mentions, in a session whose agent is run as the sponsor's own account. Shell and network never |
-| 7 | A mentioned agent holds no sign-in of the poster, so tools acting in the poster's name stop there | Accept it, and say it in the refusal |
-| 8 | The same session-bound token for *people* who post in another account's session | Decide once the attached-agent machinery exists |
-| 9 | What crosses accounts beside the text: the poster's name, the session's address, the name of the account its agent is run as | The poster's name, yes. The other two are undecided |
-| 10 | When a message names only other agents, does the session's own agent stay silent? | Open |
-| 11 | Should a mention start an always-on agent that is paused or waiting on its spending limit? | Open. Today it is refused in a sentence |
-| 12 | How an outside A2A agent is registered and what credential the relay holds for it | Open. It is what the AgentCore row waits on |
-| 13 | Does the team extension belong beside the orchestration extension as a second document, or inside it? | Beside it: a conversation is not an execution. A shared envelope key would still make both easier to strip |
+| 1 | Should a mention be an execution of [the control plane](./durable-control-plane.md), with an attempt and a budget, or stay a message? | A message. An execution would give the lease, the retry and the audit, and would make a conversation depend on the durable engine |
+| 2 | Native agents in an organization's sessions: off unless an owner turns it on? | No setting. Whoever may share the session invites |
+| 3 | How long an attached token lives | 15 minutes with the code flow. 5 minutes for the key-bound token |
+| 4 | Approve an attached agent once per machine, or once per session? | Once per session: an invite is for one session |
+| 5 | Unattended writes by a driven native agent | Off by default. The sponsor turns them on per run (`--sandbox workspace-write`) |
+| 6 | What crosses accounts beside the text | The poster's name, the session's address and the account its agent is run as, in the quote's header |
+| 7 | Should a mention start an always-on agent that is paused or waiting on its spend limit? | No. It is refused in a sentence |
+| 8 | How an outside A2A agent is registered, and what credential the relay holds for it | Open. The AgentCore row waits on it |
+| 9 | Does the agent teams extension belong beside the orchestration extension, or inside it? | Beside it: a conversation is not an execution |
 
 Read more on <https://datalayer.ai/research/agents/orchestration-protocols>.

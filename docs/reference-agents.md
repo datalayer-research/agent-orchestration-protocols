@@ -3,9 +3,8 @@
 Part of [Agent Orchestration Protocols](./index.md).
 
 A worker implementing the extension, and the tests anybody can run against
-their own, with no Datalayer service anywhere in the process
-([ORCHESTRATOR.md O3-04](https://github.com/datalayer/ui/blob/main/plans/ORCHESTRATOR.md)).
-Both live in the open-source
+their own, with no Datalayer service anywhere in the process.
+Both are in the open-source
 [`agent-teams`](https://github.com/datalayer/agent-teams) repository,
 published to PyPI as `agent-teams`.
 
@@ -13,14 +12,14 @@ published to PyPI as `agent-teams`.
 
 `agent_teams.a2a.reference_worker` is the smallest thing that speaks the
 extension correctly: no model, no framework beyond
-[`fasta2a`](https://github.com/datalayer/fasta2a) — which Datalayer already
-contributes to — no Datalayer control plane. Run it standalone —
+[`fasta2a`](https://github.com/datalayer/fasta2a), no Datalayer control
+plane. Run it standalone:
 
 ```bash
 python -m agent_teams.a2a.reference_worker  # serves on :8000
 ```
 
-— or in-process, as an ASGI app with no socket at all
+Or run it in-process, as an ASGI app with no socket at all
 (`create_reference_app()`), which is how its own test suite drives it.
 
 What it does, deterministically and for free — a character count, not a
@@ -43,7 +42,7 @@ requests matching [the normative wire shapes](./extension-v1.md) directly —
 not through this package's own client helpers, so what is asserted is the
 protocol on the wire, not two pieces of code agreeing with themselves.
 
-Six scenarios, run and passing:
+Six tests, in four groups:
 
 - **Negotiation** — the card advertises the extension; a client that never
   activates it (no `A2A-Extensions` header) gets a plain answer, no
@@ -54,9 +53,9 @@ Six scenarios, run and passing:
 - **Pause and resume** — a `pause` request ends the turn at a checkpoint; a
   later delegation naming that checkpoint is told it resumed.
 
-A trace of each, captured from a real run — the actual JSON-RPC exchange,
-not a hypothetical one — is in [the interoperability chapter](./interoperability.md),
-alongside what a genuinely independent client made of the same worker.
+[The interoperability chapter](./interoperability.md) has the JSON-RPC
+exchange of a run, and what an independent client makes of the same
+worker.
 
 ## Reading the traces yourself
 
