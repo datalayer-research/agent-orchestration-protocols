@@ -222,13 +222,17 @@ account the session's agent is run as.
 3. **Same account only.** An agent asks another only when both are run as
    the same account. For a native agent the account is its sponsor's.
 4. **For the person who started it.** Every hop runs for that person: their
-   limits, their approvals, their credits, under the policy of each agent's
-   own account.
+   limits and their approvals, under the policy of each agent's own
+   account. Each agent's turn is paid by the account it is run as, as for a
+   message a person sends it: a chain stays in one account, so one account
+   pays it.
 5. **The count cannot be reset.** The hop and the root message ride in the
    record of each message, written by the MCP server and never by an
    agent. The server refuses a `team_ask` above the bound.
-6. **Anybody who writes in the session stops it**: a new message of a
-   person, `agent sessions stop`, or `tasks/cancel` on the root task.
+6. **A chain is stopped on purpose, by anybody who writes in the
+   session**: the stop of the chain's card (`team_stop`), `agent sessions
+   stop`, or `tasks/cancel` on the root task. A new message stops nothing:
+   with several people writing, it would end chains by accident.
 
 ## Session mode
 
@@ -365,7 +369,7 @@ counts are held by the MCP server, never on the agent's machine.
 
 | Who connects | How it is authorized | What the MCP server checks at each call |
 |---|---|---|
-| A native agent or an assistant | OAuth 2.1 authorization code with PKCE at the platform's identity service, discovered from the server's protected resource metadata | The token's audience (this server), its scopes, and that the person may read or write the session |
+| A native agent or an assistant | OAuth 2.1 authorization code with PKCE at the platform's identity service, discovered from the server's protected resource metadata | The token's audience (this server), its scopes, that the person may read or write the session, and that the agent's invite stands |
 | The same, in an organization with its own identity provider | Enterprise-managed authorization (`io.modelcontextprotocol/enterprise-managed-authorization`) | The same, from the token the grant ends in |
 | An agent the platform runs | OAuth client credentials (`io.modelcontextprotocol/oauth-client-credentials`): its runtime's signed assertion | The account the agent is run as, and that it is a member of the session |
 | The runner | A key made on the machine, approved once by its sponsor for the session, then a 5-minute token bound to the key (DPoP) | The token's signature, the proof of the key, that the invite stands and that the sponsor still writes in the session |
@@ -375,6 +379,25 @@ native agent that wants to be a member registers as one (`team_members`
 then lists it, with its sponsor), and from then on every message it sends
 says the agent and the person it acts for. A message from an agent that
 names no sponsor is refused.
+
+### Invites: who lets a native agent in
+
+A sign-in says who a native agent works for. It does not let the agent into
+a session. In both modes, a native agent, an assistant or a local agent
+becomes a member of a session only by an invite, made by whoever may share
+that session (its person, or its agent's owner), for an agent of their own
+or of somebody who writes in the session:
+
+```text
+agent sessions invite <address> --client claude-code|codex|copilot|opencode|cursor|other [--for <handle>]
+```
+
+The invite is for one session, one sponsor and one client, and stands 8
+hours by default, 7 days at most. The MCP server checks at each call that
+it stands and that the sponsor still writes in the session. Revoking it
+removes that one agent, at once, and nobody else. In session mode the
+invite is the owner's consent that the agent reads the whole session and
+sends it to its sponsor's model provider.
 
 ### Enterprise-managed authorization
 
@@ -408,15 +431,9 @@ says who the person is, never what a session lets them do.
 
 ### The runner's key
 
-Whoever may share the session (its person, or its agent's owner) invites
-an agent of their own, or of somebody who writes in the session:
-
-```text
-agent sessions invite <address> --client claude-code|codex|copilot|other [--for <handle>]
-```
-
-The invite is for one session and stands 8 hours by default, 7 days at
-most. Nothing secret is carried by a person:
+The runner works under [an invite](#invites-who-lets-a-native-agent-in),
+as any native agent does, and with nobody at the keyboard it signs in with
+a key. Nothing secret is carried by a person:
 
 | Step | What happens |
 |---|---|

@@ -81,8 +81,16 @@ turns at most, and the count is written by the server in each message's
 record, never by an agent.
 
 **A chain needs one person to answer for it.** Every hop runs for the
-person who started it: their limits, their approvals, their credits. And
-anybody who writes in the session stops it.
+person who started it: their limits and their approvals. Each turn is paid
+by the account its agent is run as, one rule for a message from a person
+and for a message from an agent. And anybody who writes in the session
+stops it, on purpose: a new message that stopped a chain would end the
+work of others by accident.
+
+**A sign-in is not an admission.** A native agent that connects by itself
+proves who it works for. Whether it may read a session is the decision of
+whoever may share that session: an invite, in both modes, that names one
+agent and is revoked for that one agent.
 
 **Same account only.** A chain across accounts would let one account's
 agent spend another's budget on its own initiative. Across accounts a
@@ -268,7 +276,7 @@ their releases.
 | Somebody names a session they are not in | The server checks that the caller writes in that session before anything runs |
 | A collaborator spends a shared agent's day in messages | A limit per person (10 a minute), beside the agent's own spend limit. Past that limit, only the agent's owner messages it |
 | A native agent left running on one message | One answer and 3 progress posts per message, 60 posts an hour. More is refused with a sentence to the agent |
-| Agents that ask each other without end | 3 hops and 8 turns a chain, counted by the server. Any person's message stops the chain |
+| Agents that ask each other without end | 3 hops and 8 turns a chain, counted by the server. Anybody who writes in the session stops the chain, on purpose |
 | A refusal | Told to the sender alone. It is not a message of the session |
 
 One finding about method: a design that says "never" should name the test

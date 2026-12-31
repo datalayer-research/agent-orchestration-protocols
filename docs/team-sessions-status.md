@@ -114,7 +114,7 @@ supersedes.
 | # | Question | Position of the design |
 |---|---|---|
 | 1 | Should a message to an agent be an execution of [the control plane](./durable-control-plane.md), with an attempt and a budget? | No: a message, which is an MCP task. An execution would give the retry and the audit, and would make a conversation depend on the durable engine |
-| 2 | Native agents in an organization's sessions: off unless an owner turns it on? | Whoever may share the session invites. An organization with its own identity provider decides which clients connect, by enterprise-managed authorization |
+| 2 | Native agents in an organization's sessions: off unless an owner turns it on? | Whoever may share the session invites, in both modes: a sign-in alone lets no agent in. An organization with its own identity provider decides which clients connect, by enterprise-managed authorization |
 | 3 | How long the runner's token lives | 5 minutes, bound to the machine's key, renewed 60 seconds before its end |
 | 4 | Approve a runner once per machine, or once per session? | Once per machine and session |
 | 5 | Unattended writes by a native agent the runner starts | Off by default. The sponsor turns them on per run (`--sandbox workspace-write`) |
