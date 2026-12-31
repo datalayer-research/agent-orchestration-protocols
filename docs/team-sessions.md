@@ -143,6 +143,7 @@ agent, an assistant and the agents the platform runs:
 | `team_send` | Sends a message and returns at once with a request id | `teams:message` |
 | `team_request_status` | The state of a message sent: `delivered`, `read`, `answered`, `refused` | `teams:read` |
 | `team_reply` | Posts the caller's answer to a message it was sent | `teams:message` |
+| `team_stop` | Ends the chains running in the session. Shown to a person in an app, not to an agent | `teams:message` |
 
 An agent asks another agent by calling `team_ask`. A name written in an
 answer (`@researcher`) is text: it runs nothing. The call is the request:
@@ -462,16 +463,65 @@ Delegated work, one agent handing work to workers that are servers, is the
 other half of this repository, and it is on A2A with
 [the orchestration extension](./extension-v1.md).
 
+## Where each part is built
+
+Three layers, each with one job:
+
+| Layer | Its job | It does not |
+|---|---|---|
+| **The reactor MCP server** (`reactor-mcp-server`, open source) | The foundation of the MCP extensions. Each MCP extension is a reactor extension: one to load, with its own contribution points | Know anything of teams |
+| **The Datalayer MCP server** | The team tools, and where their state is kept: it declares tools, task-capable tools, event types, the skill and the ui resources | Implement a protocol extension |
+| **agent-runtimes** | The agents the platform runs and the chat people use. It supports every extension below, as a client of the MCP server and as the host that shows its apps | Hold team logic: that is `agent-teams` |
+
+**Each MCP extension is a reactor extension.** A server built on the reactor
+MCP server turns an extension on by loading it. A server that loads none
+serves plain MCP.
+
+| Reactor extension | MCP extension | What a server contributes to it |
+|---|---|---|
+| Tasks | `io.modelcontextprotocol/tasks`, and the tasks of the 2025-11-25 specification | Tools marked task-capable, a task store. A task is bound to who made it |
+| Events | `io.modelcontextprotocol/events` | Event types, an event log, what is published and for whom |
+| Skills | `io.modelcontextprotocol/skills` | Skills: a `SKILL.md` and its files |
+| Apps | `io.modelcontextprotocol/ui` | `ui://` resources, and the tools that open them |
+| Authorization metadata | `io.modelcontextprotocol/oauth-client-credentials`, `io.modelcontextprotocol/enterprise-managed-authorization` | The grants its authorization server accepts |
+| Discovery | `server/discover`, the server card | Nothing: it is written from what the other extensions contribute |
+
+The foundation reads what a client declares, in each request or at
+`initialize`, and gives a client only what it declared.
+
+**agent-runtimes supports every extension**, on both sides:
+
+| Extension | As a client of an MCP server (an agent the platform runs) | As a host (the chat on the web, the desktop application, VS Code) |
+|---|---|---|
+| Tasks | Follows a task a tool call returned, answers `input_required`, cancels | Shows the task and its state, with a stop |
+| Events | Follows `team.message` and wakes the agent | Shows who is working |
+| Skills | Loads the skills a server serves | Lists them |
+| Apps | Declares the ui capability for the tools it calls | Renders the app in a sandboxed frame, relays its tool calls to the server it came from, and nothing else |
+| Client credentials | Signs in as a machine | |
+| Enterprise-managed authorization | | Signs a person in through their organization |
+
+**MCP Apps for a team.** The team tools return text every client reads, and
+a ui resource a client that declares the extension shows instead:
+
+| App | Opens on | Calls back |
+|---|---|---|
+| Members and presence, with the session's mode | `team_members` | `team_members`, `team_status`, a message that names a member |
+| An approval: a machine or a member that asks to join, or a task that waits for an answer | `team_request_status`, a task in `input_required` | `team_reply` |
+| A chain in progress, with a stop | `team_wait`, `team_status` | `team_status`, `team_stop` |
+
+An approval clicked in an app is the person's own act: it is attributed to
+the person, never to the agent, and asks no second approval.
+
 ## What each part does
 
 | Part | Team mode | Session mode |
 |---|---|---|
-| The contract ([`agent-teams`](https://github.com/datalayer/agent-teams)) | `mode`, the chain (root message, hop, asking agent), the bounds | `mode`, the bound of the conversation given |
-| The Datalayer MCP server | Serves the team tools and their tasks. Stamps authors. Checks the hop, the turns and the accounts before a message is delivered. Counts the chain on the person. Ends chains | Serves the same tools. Runs the named agents in order. Refuses a member of another account |
-| The runner (optional, in the `agent` CLI of [`agent-runtimes`](https://github.com/datalayer/agent-runtimes)) | Starts a turn of a native agent per message addressed to it | The same, with the whole session |
-| An agent's runtime on the platform | Continues its member session | Rebuilds the turn from the conversation, keeps none |
-| The identity service | OAuth scopes. Accepts the enterprise grant. The runner's key and its token | The same |
-| [`datalayer-agent-shield`](https://github.com/datalayer/agent-shield) | Rules, approvals and receipts, beside each agent | The same |
+| The contract (`agent-teams`) | `mode`, the chain (root message, hop, asking agent), the bounds | `mode`, the bound of the conversation given |
+| The reactor MCP server | Tasks, events, skills, apps, discovery and negotiation, for any server | The same |
+| The Datalayer MCP server | The team tools and their tasks. Checks the hop, the turns and the accounts before a message is delivered. Counts the chain on the person. Ends chains | The same tools. Holds the session's history and its shared summary. Runs the named agents in order. Refuses a member of another account |
+| agent-runtimes | An agent's runtime continues its member session. The chat shows the team's apps | Rebuilds the turn from the history, keeps none. The same apps |
+| The runner (optional) | Starts a turn of a native agent per message addressed to it | The same, with the whole session |
+| The identity service | OAuth scopes. Client credentials for machines. Accepts the enterprise grant | The same |
 
 ## Beside the other protocols
 

@@ -56,6 +56,9 @@ terminal with the `agent` CLI.
 | MCP Tasks for `team_ask` and `team_wait`, in the two shapes |
 | OAuth client credentials for the agents the platform runs and for the runner |
 | The team's guide as an MCP skill, and the server's card |
+| The MCP extensions as reactor extensions in the reactor MCP server: tasks, events, skills, apps, authorization metadata, discovery |
+| agent-runtimes supporting every extension, as a client and as the host of MCP Apps |
+| The team's apps: members and presence, an approval, a chain with its stop |
 | Native agents and assistants connected directly to the MCP server with OAuth, with nothing installed beside them |
 | Enterprise-managed authorization |
 | The runner signed in to the MCP server with its machine key |
