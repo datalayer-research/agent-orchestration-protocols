@@ -676,6 +676,15 @@ a ui resource a client that declares the extension shows instead:
 An approval clicked in an app is the person's own act: it is attributed to
 the person, never to the agent, and asks no second approval.
 
+**An app is told, it does not ask again.** A team's app never polls. The
+host already follows the session, so when an event concerns what an app
+shows (a member's status, an item of the board, a chain), the host calls
+the app's opening tool once for the person and hands the new result to the
+app (`ui/notifications/tool-result`). One read for a change, none when
+nothing changed, and nothing for a policy to hold every two seconds. An
+app from another server that does poll is held to the same rule as any
+tool call: an approval is asked once for the tool, for the conversation.
+
 **Two kinds of interface, each with its job.** MCP Apps is for an interface
 an MCP server serves with its tools. A2UI is for a surface an agent
 composes itself in its answer. agent-runtimes hosts both, and no other:

@@ -65,6 +65,7 @@ terminal with the `agent` CLI.
 | Policy applied by the Datalayer MCP server to the methods the extensions add |
 | agent-runtimes supporting every extension, as a client and as the host of MCP Apps, on the latest release of the MCP Apps SDK; the earlier server interface format retired |
 | The team's apps: members and presence, an approval, a chain with its stop |
+| An app refreshed by the host when an event concerns it, with no polling |
 | Native agents and assistants connected directly to the MCP server with OAuth, with nothing installed beside them |
 | Enterprise-managed authorization |
 | The runner signed in to the MCP server with its machine key |
