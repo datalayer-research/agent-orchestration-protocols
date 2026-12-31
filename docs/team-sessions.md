@@ -209,6 +209,7 @@ a message would.
 | What its turn may do | Post in the session, and take, update and finish its own items. It asks no other agent and assigns no item to one: only a person's message starts a chain |
 | Session mode | Wake-ups exist. The turn takes its place in the order, as a named agent's does, and its note is written in the record |
 | A native agent that is away | The wake-up waits and is handed over once at its next wait, the latest occurrence only |
+| A cloud agent that is not running | The wake-up is lost and the person it belongs to is told once. A wake-up starts no agent |
 | A person | Lists, renews and ends the wake-ups of a session on the chain's card, or with `agent sessions wakeups ls <address>`, `renew <address> <wake-up>` and `rm <address> <wake-up>`. `team_stop` ends them with the chains when asked to |
 | Stopped | By the member, by anybody who writes in the session, and at once when the person it runs for writes in the session no more |
 | After a stop of the platform | A wake-up that came due meanwhile fires once, with the time it was due. It never fires once per missed occurrence |
@@ -238,6 +239,8 @@ in both modes.
 | `board_take` | Takes a `ready` item: the caller is its holder, the item is `in_progress` | `teams:message` |
 | `board_update` | The holder renews its lease, changes the text, the labels or what the item waits for. The item's creator, or a person who writes in the session, changes its assignee | `teams:message` |
 | `board_finish` | The holder ends its item with an outcome and a result. A person who writes in the session releases or cancels any item | `teams:message` |
+
+An item told to its assignee and not taken within the lease time is released: it is `ready` for any member, and the member that added it is told once.
 
 **The lease.** A holder has an item for 30 minutes, renewed by each
 `board_update` and by each progress post of the turn that works on it: one
