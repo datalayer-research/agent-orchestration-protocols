@@ -473,11 +473,15 @@ Three layers, each with one job:
 | **The Datalayer MCP server** | The team tools, and where their state is kept: it declares tools, task-capable tools, event types, the skill and the ui resources | Implement a protocol extension |
 | **agent-runtimes** | The agents the platform runs and the chat people use. It supports every extension below, as a client of the MCP server and as the host that shows its apps | Hold team logic: that is `agent-teams` |
 
-**Each MCP extension is a reactor extension.** A server built on the reactor
-MCP server turns an extension on by loading it. A server that loads none
-serves plain MCP.
+**Each MCP extension is a reactor Extension**, added to the base reactor
+MCP server and made with reactor's own constructs: an Extension groups
+Plugins, a Plugin has a manifest and declares Contributions, and the
+Contribution Points say what can be extended. A server turns an MCP
+extension on by installing its reactor Extension, and supplies its part as
+Contributions of its own Plugins. A server that installs none serves plain
+MCP.
 
-| Reactor extension | MCP extension | What a server contributes to it |
+| Reactor Extension | MCP extension | The Contribution Points it defines, which a server contributes to |
 |---|---|---|
 | Tasks | `io.modelcontextprotocol/tasks`, and the tasks of the 2025-11-25 specification | Tools marked task-capable, a task store. A task is bound to who made it |
 | Events | `io.modelcontextprotocol/events` | Event types, an event log, what is published and for whom |
