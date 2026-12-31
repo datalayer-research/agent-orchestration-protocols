@@ -49,7 +49,7 @@ terminal with the `agent` CLI.
 | Part |
 |---|
 | The `mode` property of a session (`--mode team\|session`), fixed at creation, shown wherever a session is shown, and a fork into the other mode |
-| The team tools on the Datalayer MCP server: `team_members`, `team_read`, `team_status`, `team_wait`, `team_ask`, `team_send`, `team_request_status`, `team_reply`, `team_stop`, with the scopes `teams:read` and `teams:message` |
+| The team tools on the Datalayer MCP server: `team_join`, `team_leave`, `team_members`, `team_read`, `team_status`, `team_wait`, `team_ask`, `team_send`, `team_request_status`, `team_reply`, `team_stop`, with the scopes `teams:read` and `teams:message` |
 | The guide served to a connected agent: server instructions, the `team_guide` prompt, the skill |
 | The plain `team_wait` call, the base every client can use |
 | MCP Events: `team.message` and `team.member_status`, by poll, stream and webhook |

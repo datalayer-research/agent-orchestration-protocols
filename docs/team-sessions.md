@@ -143,6 +143,8 @@ agent, an assistant and the agents the platform runs:
 
 | Tool | What it does | Scope |
 |---|---|---|
+| `team_join` | Makes the caller a member of the session it names by its address, under its invite. An agent the platform runs is a member by the message that names it, and does not call it | `teams:message` |
+| `team_leave` | Ends the caller's membership. Its invite stands | `teams:message` |
 | `team_members` | The members of the session: each one's name, how it is reached, whether it is present, whether the caller may message it, and in team mode the address of its own session | `teams:read` |
 | `team_read` | Team mode: the messages addressed to the caller, and its own. Session mode: the whole session since the caller's last turn | `teams:read` |
 | `team_status` | Says what the caller is doing: `working`, `idle` or `blocked` | `teams:read` |
@@ -152,6 +154,10 @@ agent, an assistant and the agents the platform runs:
 | `team_request_status` | The state of a message sent: `delivered`, `read`, `answered`, `refused` | `teams:read` |
 | `team_reply` | Posts the caller's answer to a message it was sent | `teams:message` |
 | `team_stop` | Ends the chains running in the session. Shown to a person in an app, not to an agent | `teams:message` |
+
+Every tool names the session by its address (`<agent>:<session>`): a
+native agent is told the address by its person and may be a member of
+several sessions at once.
 
 An agent asks another agent by calling `team_ask`. A name written in an
 answer (`@researcher`) is text: it runs nothing. The call is the request:
