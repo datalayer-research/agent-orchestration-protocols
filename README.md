@@ -48,6 +48,10 @@ Each page states what exists and what is known now.
 - [Findings](./docs/team-sessions-findings.md): where A2A fits and falls
   short with people in the session, credentials, prompt injection, observed
   behaviour and measured cost.
+- [Two modes](./docs/team-modes.md): the target design. Team mode
+  (separate agents that collaborate by messages) and session mode (one
+  shared session), on one MCP server, with MCP Tasks and MCP's
+  authorization.
 - [Status](./docs/team-sessions-status.md): what works on the hosted
   platform, what is implemented and not yet deployed, what is not built,
   the known limits and the open questions.

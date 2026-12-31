@@ -105,7 +105,12 @@ with `@`, and the agent answers there for everybody to read.
    forwarded, a mention as a prompt-injection channel, what a session may
    make a local agent do, failure modes, observed behaviour and measured
    cost.
-3. [Status](./team-sessions-status.md): what works on the hosted platform,
+3. [Two modes](./team-modes.md): the target design. Team mode (separate
+   agents, each with its own session, that collaborate by messages) and
+   session mode (one shared session). One MCP server serves the team
+   tools, native agents reach it through a local connector, long work
+   rides on MCP Tasks, and MCP's authorization says who an agent acts for.
+4. [Status](./team-sessions-status.md): what works on the hosted platform,
    what is implemented and not yet deployed, what is not built, the known
    limits and the open questions.
 

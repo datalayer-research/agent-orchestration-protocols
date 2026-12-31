@@ -63,7 +63,10 @@ Nothing: what is released is rolled out.
 | Part |
 |---|
 | An A2A agent outside the platform, registered by hand, mentioned in a session |
-| A remote session MCP server, for clients with no local process |
+| [The two modes](./team-modes.md) of a session: team mode and session mode, and the `mode` property |
+| The team tools on the Datalayer MCP server (`team_members`, `team_ask`, `team_send`, `team_wait`, `team_read`, `team_reply`, `team_status`), with MCP Tasks |
+| An agent asking another agent (`team_ask`), bounded to 3 hops and 8 turns a person's message, same account |
+| An assistant with no local process connected to the MCP server with OAuth, and enterprise-managed authorization |
 | A heartbeat on the two long streams |
 | A replay that returns the answer already held |
 | The answer streamed as it is written |
