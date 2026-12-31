@@ -67,12 +67,14 @@ terminal with the `agent` CLI.
 | The team's apps: members and presence, an approval, a chain with its stop |
 | An app refreshed by the host when an event concerns it, with no polling |
 | Native agents and assistants connected directly to the MCP server with OAuth, with nothing installed beside them |
-| Enterprise-managed authorization |
+| Enterprise-managed authorization, for confidential clients alone: a public client that presents a grant is refused |
 | The runner signed in to the MCP server with its machine key |
 | Agent to agent in team mode (`team_ask`, `team_send`), with its bounds: a person starts every chain, 3 hops, 8 turns, same account, run for the person who started it, stopped by anybody who writes in the session |
 | Session mode: the history held by the platform, messages and tool lines, read per member since its last turn, one shared summary when long, ordered turns, the first member answering a message that names nobody, the membership rule |
 | `input_required` on a task, naming who has to answer |
-| An agent hosted as a server outside the platform, joined as a client of the MCP server with a machine key its owner registers |
+| An agent hosted outside the platform, joined as a client of the MCP server: its owner registers the public half of its key for that agent, the key signs it in with a 5-minute token bound to it, an invite lets it in each session, and forgetting the key takes it out at once |
+| The owner's commands for that key: `agent attached key add <agent> --jwk <file>`, `agent attached key show <agent>`, `agent attached key rm <agent>` |
+| The records of a session that ended deleted together 90 days after its end |
 | A conformance suite for the team tools that anybody can run |
 
 The last line is a debt against this repository's own rule: the
@@ -125,9 +127,11 @@ supersedes.
 | 5 | Unattended writes by a native agent the runner starts | Off by default. The sponsor turns them on per run (`--sandbox workspace-write`) |
 | 6 | What crosses accounts beside the text | The sender's name, the session's address and the account its agent is run as, in the provenance header |
 | 7 | Should a message start an always-on agent that is paused or waiting on its spend limit? | No. It is refused in a sentence |
-| 8 | How an agent hosted as a server outside the platform is registered, and what credential the platform holds for it | As a client of the MCP server with a machine key, as a runner is: an owner registers its public key and invites it, and it calls the team tools itself. The platform holds no credential of its own for it and calls no address of it. One on AgentCore is called with an identity Datalayer issues, at the address its organization registered |
+| 8 | How an agent hosted as a server outside the platform is registered, and what credential the platform holds for it | As a client of the MCP server with a machine key: its owner, signed in, registers its public key for that agent, one key an agent, with no code. The key signs the agent in and lets it in no session: an invite does, approved for that key, and the agent calls the team tools itself. The platform keeps the key's thumbprint, holds no credential of its own for the agent and calls no address of it. One on AgentCore is called with an identity Datalayer issues, at the address its organization registered |
 | 9 | A turn has 10 minutes and a task an hour by default: which bounds a chain of 8 turns? | Both: each turn its 10 minutes, the chain its task's hour |
 | 10 | Is an agent team the same thing as a team run? | No. A team run is delegated work under a supervisor, on A2A (`delegate_task`). An agent team is a conversation of peers, on MCP (`team_ask`) |
 | 11 | Who answers a message that names nobody in session mode? | The session's first member, the agent it was created with |
+| 12 | How long are the records of a session that ended kept? | 90 days, then deleted together. A done item of a board 30 days, the log of events 7 days |
+| 13 | May a public client present an enterprise-managed authorization grant? | No: a confidential client alone, which authenticates. A public client signs its person in with the authorization code grant |
 
 Read more on <https://datalayer.ai/research/agents/orchestration-protocols>.

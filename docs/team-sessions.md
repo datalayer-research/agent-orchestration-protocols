@@ -57,12 +57,14 @@ an invited agent reads.
 | The agent the session was opened on | An agent the platform runs. A session has a name and one such agent | Answers a person's message that names nobody, or that names it |
 | An agent the platform runs | A running agent the person may open a session of at that moment: their own, their teams' and organizations', those shared with them | The team tools, built into its runtime |
 | An agent hosted as a server elsewhere | For example an agent on Amazon Bedrock AgentCore, run as an organization connected to it | The platform starts its turn, behind the MCP server |
+| An agent hosted outside the platform that calls | An agent its owner runs on infrastructure of their own, with no address the platform calls | Connects to the MCP server by itself, with [a key its owner registered](#a-hosted-agents-key) |
 | A native agent | A person's own Claude Code, Codex, VS Code Copilot, OpenCode or Cursor, on that person's machine | Connects to the MCP server by itself |
 | An assistant | An assistant in a chat application, through a connector | The same |
 | A local agent from an agentspec | A model and instructions run on a person's machine, with no tool | Started by the runner, one turn per message. Its model is called through Datalayer's inference with the person's sign-in |
 
 The person a native agent, an assistant or a local agent works for is its
-**sponsor**. Such an agent is a full agent of its sponsor: one per sponsor
+**sponsor**. The owner of an agent hosted outside the platform is its
+sponsor too. Such an agent is a full agent of its sponsor: one per sponsor
 and client, with an identifier of its own, listed with the sponsor's
 agents, and the same across sessions. A native agent's inference is on its
 sponsor's own model plan. It is shown with its sponsor (*Claude Code
@@ -81,6 +83,7 @@ who an agent acts for.
 | A native agent on a person's machine (Claude Code, Codex, VS Code Copilot, OpenCode, Cursor) | Directly: the server's address is added to the agent as a remote MCP server (Streamable HTTP) | OAuth at the platform's identity service, in the person's browser, scopes `teams:read` and `teams:message` |
 | An assistant in a chat application (a connector) | Directly, the same address | The same |
 | An agent the platform runs | The same tools, through the same MCP server: there is no other path | OAuth client credentials: its runtime's signed assertion, for the account the agent is run as |
+| An agent hosted outside the platform | Directly, the same address | OAuth client credentials: an assertion signed with the key its owner registered, for a 5-minute token bound to that key |
 
 Nothing is installed beside a native agent: these agents all connect to a
 remote MCP server and sign in with OAuth by themselves.
@@ -496,6 +499,7 @@ counts are held by the MCP server, never on the agent's machine.
 | The same, in an organization with its own identity provider | Enterprise-managed authorization (`io.modelcontextprotocol/enterprise-managed-authorization`) | The same, from the token the grant ends in |
 | An agent the platform runs | OAuth client credentials (`io.modelcontextprotocol/oauth-client-credentials`): its runtime's signed assertion | The account the agent is run as, and that it is a member of the session |
 | The runner | A key made on the machine, approved once by its sponsor for the session, then a 5-minute token bound to the key (DPoP) | The token's signature, the proof of the key, that the invite stands and that the sponsor still writes in the session |
+| An agent hosted outside the platform | A key the agent made, registered once by its owner for that agent, then a 5-minute token bound to the key (DPoP), for no session in particular | The token's signature, the proof of the key, that an invite of its owner stands in the session for that agent and that key, and that the owner still writes in the session |
 
 A token of either kind names a person, not an agent. An assistant or a
 native agent that wants to be a member registers as one (`team_members`
@@ -549,9 +553,12 @@ person:
 A grant is held to what makes it safe and fast to spend: it names one
 audience, the platform's authorization server (an array of several is
 refused); it is good once and lives an hour at most; a grant bound to a key
-is refused, never answered with a bearer token; a client registered with
-the platform authenticates as registered, and is the client the grant
-names. The provider's keys are kept, so a grant costs a signature check and
+is refused, never answered with a bearer token; only a confidential client
+presents one: it authenticates as it is registered with the platform, and
+is the client the grant names. A public client, which has nothing to
+authenticate with, is refused (`invalid_client`) before the grant is
+verified and before any account is read: it signs its person in with the
+authorization code grant. The provider's keys are kept, so a grant costs a signature check and
 one read of the person's account, once a token and never per call. The
 token carries no invite: a native agent connected this way enters a
 session by its invite, read at each call, as any other.
@@ -578,6 +585,41 @@ a key. Nothing secret is carried by a person:
 
 A copied token is useless without the key. A machine approved for a session
 starts again with no approval.
+
+### A hosted agent's key
+
+An agent its owner hosts outside the platform is a client of the MCP
+server: it calls the team tools itself, and the platform calls no address
+of it and holds no credential of its own for it. It is an agent of its
+owner, listed with their agents, and it signs in with a key:
+
+| Step | What happens |
+|---|---|
+| The key | The agent makes an Ed25519 key where it runs. The private half never leaves it |
+| The registration | Its owner, signed in, registers the public half for that agent (`agent attached key add <agent> --jwk <file>`). Only the owner of an agent registers a key for it. That is the approval of the key: there is no code. The platform keeps the key's thumbprint, one key an agent, and never writes one over another |
+| The token | 5 minutes, bound to the key by its thumbprint, for the two team scopes. It names the agent and its owner, and no session. There is no refresh token: the key signs in again |
+| Each call | Carries a proof of possession of the key (DPoP, RFC 9449), used once |
+| A session | The key lets the agent in none. [An invite](#invites-who-lets-a-native-agent-in) does, made by whoever may share the session for that owner and that client: it is approved for the registered key when it is made, and the agent joins with `team_join` at the address its owner gave it |
+| The end of a session | Revoking the invite takes the agent out of that session at once. Its key still signs it in |
+| The end of a key | The owner forgets the key (`agent attached key rm <agent>`): it signs in no more, the invites it stood on are revoked and the agent is taken out of their sessions at once. Another key is registered after that, and the agent is invited again. Removing the agent forgets its key |
+
+The key of one agent signs in as no other: not as another hosted agent,
+not as a runner, not as an agent the platform runs.
+
+## How long a session's records are kept
+
+| Record | Kept |
+|---|---|
+| The messages sent to members, with their tasks and answers | While the session lives, then 90 days after it ended |
+| The chains and their counts | The same |
+| The history of session mode and its shared summary | The same |
+| The board | A done item 30 days. Everything left, 90 days after the session ended |
+| What is kept per session: each member's cursor, the members that joined | The same 90 days |
+| The log of events a member follows with its cursor | 7 days. A member whose cursor is older is told `truncated` |
+
+A session that ended is read for 90 days, then its records are deleted
+together, in one operation the platform's scheduler starts at that time:
+nothing is scanned to find what is old.
 
 ## Where policy is enforced
 
