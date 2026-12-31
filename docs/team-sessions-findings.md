@@ -126,11 +126,11 @@ renews it. The alternatives:
 
 | Alternative | Verdict |
 |---|---|
-| A one-time code redeemed with the sponsor's sign-in | **What the join uses.** The code is useless alone, which is good. The bridge then holds the sponsor's sign-in to renew a 15-minute token |
+| A one-time code redeemed with the sponsor's sign-in | The code is useless alone, which is good. The bridge then holds the sponsor's sign-in to renew a 15-minute token. Replaced |
 | Authorization code with PKCE | Protects the code on its way back. It answers "was the code intercepted", not "was the token copied", and needs a browser at every attach |
 | Device flow alone | Right for a machine without a browser. It ends in a bearer |
 | A long-lived API key per attached agent | A secret on disk that works from anywhere until somebody remembers to delete it |
-| A key made on the machine, with proof of possession on every request | **Implemented as a library** ([key-bound tokens and proofs](./team-sessions.md#key-bound-tokens-and-proofs)). A copied token is useless without the key, and nothing secret is carried by a person |
+| A key made on the machine, with proof of possession on every request | **What the join uses** ([key-bound tokens and proofs](./team-sessions.md#key-bound-tokens-and-proofs)). A copied token is useless without the key, and nothing secret is carried by a person |
 
 **A revocation is told by the service that decides.** A revocation that
 depends on the *revoking client* telling the runtime works only from the one
@@ -215,7 +215,7 @@ attached agent counts as present while it waits or works on a mention, and
 | Behaviour | Evidence |
 |---|---|
 | Only a person's message runs the agents it names | A mentioned agent's answer that names another agent runs nothing. An attached agent's post is never relayed |
-| The session's own agent answers every message. A mentioned agent answers once | The mentioned agents' answers are posted after the own agent's answer to the same message |
+| The agents a message names answer it, each once. The session's own agent answers a message that names nobody or that names it | Answering every message cost one model call with the whole conversation each time, to say the question was for somebody else. A message for other agents only now calls no model for the own agent |
 | A mention of an agent that is not attached or not running is refused | The notice is visible to the poster only. It is not a message of the session |
 | An attached agent counts as present for 60 seconds after its last wait | A mention sent within that time is handed over. One sent later is refused |
 | An attached agent reads the whole session and posts by its invite alone | Its read and its post are admitted on its invite. Whether it could open the session's agent is not asked |

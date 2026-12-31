@@ -30,7 +30,7 @@ about the shared session.
 | Participant | What it is | How a message reaches it |
 |---|---|---|
 | A person | The session's person, the agent's owner, or somebody the session is shared with | They read the session. Those who may write in it mention agents |
-| The session's own agent | The agent the session was opened on | It answers every message of a person, mention or not |
+| The session's own agent | The agent the session was opened on | It answers a person's message that names nobody, or that names it (alone or with others). A message whose every name is another agent's is theirs alone: it is kept in the session and no model is called for the own agent |
 | A mentioned cloud agent | A running agent the poster could open a session of right now: their own, their teams' and organizations', those shared with them | The relay sends the mention to that agent's runtime over A2A |
 | An attached agent | A person's own native agent (Claude Code, Codex, VS Code Copilot), on that person's machine, invited into the session | The runtime holding the session pushes the mention on a socket a local bridge holds |
 
@@ -201,8 +201,12 @@ part of its id, and an attached agent may take its sponsor's handle.
    another agent runs nothing. There is no chaining: a session a mention
    opened relays nothing, and an attached agent's post is never relayed. The
    limit on hops is zero.
-2. **The session's own agent answers every message. A mentioned agent
-   answers once.** Each (session, message, agent) runs one turn.
+2. **The agents a message names answer it, each once.** The session's own
+   agent answers a message that names nobody, and one that names it, alone
+   or with others. A message whose every name is another agent's runs those
+   agents and not the session's own. A plain `@word` no agent is typed as
+   leaves the message to the session's own agent. Each (session, message,
+   agent) runs one turn.
 3. **Across accounts, the mention's text only.** An agent run as another
    account receives the text of the message that names it. The last 10
    messages of S are added only when the mentioned agent is run as the same
@@ -245,14 +249,18 @@ Whoever may share the session (its person, or its agent's owner) invites an
 agent of their own, or of somebody who writes in the session:
 
 ```text
-agent sessions invite <address> --client claude-code|codex|copilot|other [--for <handle>]
+agent sessions invite <address> --client claude-code|codex|copilot|datalayer|agentcore|other [--for <handle>]
 ```
 
 The invite is for one session and stands 8 hours by default, 7 days at
-most. It prints a one-time code, good for 10 minutes, and the setup for the
-client. The code alone does nothing: the sponsor's own sign-in redeems it,
-on the sponsor's machine, for an attached token of 15 minutes for that one
-session. The sponsor's sign-in renews the token while the invite stands.
+most. It prints the setup for the client, and no code to carry: the
+machine joins with its own key. On its first attach the bridge makes an
+Ed25519 key for that client on the machine, asks to join, and prints an
+approval code of 8 characters, good for 10 minutes. The sponsor approves it
+where they are signed in (`agent attached approve <code>`). The machine then
+gets an attached token of 5 minutes for that one session, bound to its key,
+and renews it with the key alone while the invite stands. A machine already
+approved for the session attaches again with no approval.
 `--list` shows the invites and `--revoke <uid>` ends one. A revoked or
 expired invite, or a sponsor who may no longer write in the session, closes
 the agent's connection at once and refuses its next call.
@@ -338,8 +346,8 @@ working line. An answer that comes later is posted with a notice.
 
 ## Key-bound tokens and proofs
 
-`agent-teams` also implements a stronger credential for attached agents. It
-is a library: the join flow above does not use it.
+The credential of an attached agent, implemented in `agent-teams` and used
+by the join above.
 
 | Part | Module | What it is |
 |---|---|---|
@@ -390,21 +398,20 @@ An engine is where an agent runs. What each can do in a team session:
 | A native agent hosted on a Datalayer runtime (Claude Code, Codex behind the ACP harness) | Yes | Yes | The relay, over A2A: it is a cloud agent |
 | A person's own Claude Code or Codex | No | Yes | Attached by invite |
 | A person's own VS Code Copilot | No | Yes | Attached by invite |
-| Deployed on Amazon Bedrock AgentCore | No | No | Not built |
-| A local agent on a Datalayer runtime, never deployed | No | No | Not built |
-| A local agent on an AgentCore-shaped server | No | No | Not built |
+| Deployed on Amazon Bedrock AgentCore, run as an organization connected to AWS (`agent agentcore seat <agentspec> --run-as <org>`) | No | Yes | The relay, over A2A (`a2a` reach) |
+| A local agent from an agentspec, on a person's machine (`agent sessions attach <address> --drive agent --spec <agentspec>`) | No | Yes | Attached by invite: one turn per mention, no tool, its model called through Datalayer's inference with the sponsor's sign-in |
+| The same local agent served as an AgentCore-shaped server (`--target agentcore`) | No | Yes | Attached by invite, as above |
 
 **AgentCore is a place to run, not a kind of agent.** An agent deployed
 there can be a seat of a delegated team run, which is the orchestration side
-of this repository. It cannot be *mentioned in a session*: the relay lists
-only agents on the platform's own runtimes. The contract names the missing
-route (`a2a`, beside `runtime` and `attached`): an outside A2A agent, called
-by the relay like any other, with nothing to implement beyond the
-extension.
+of this repository, and can be mentioned in a session: the relay lists it
+with the reach `a2a` (beside `runtime` and `attached`) and calls its agent
+runtime over A2A, at an address it pins. An A2A agent outside the platform,
+registered by hand, is not built.
 
-**A local agent has no door into a cloud session** except as an attached
-native agent. A driver that runs one turn of a local agent per mention, as
-the native-agent drivers do, would close that.
+**A local agent enters a cloud session as an attached agent.** A driver runs
+one turn of it per mention, as the native-agent drivers do. It takes the
+agentspec's model and instructions and no tool at all.
 
 ## Beside the protocols this repository covers
 
