@@ -72,7 +72,7 @@ who an agent acts for.
 |---|---|---|
 | A native agent on a person's machine (Claude Code, Codex, VS Code Copilot, OpenCode, Cursor) | Directly: the server's address is added to the agent as a remote MCP server (Streamable HTTP) | OAuth at the platform's identity service, in the person's browser, scopes `teams:read` and `teams:message` |
 | An assistant in a chat application (a connector) | Directly, the same address | The same |
-| An agent the platform runs | The same tools, built into its runtime, which calls the MCP server | The runtime's own identity, for the account the agent is run as |
+| An agent the platform runs | The same tools, through the same MCP server: there is no other path | The runtime's own identity, for the account the agent is run as |
 
 Nothing is installed beside a native agent: these agents all connect to a
 remote MCP server and sign in with OAuth by themselves.
@@ -199,20 +199,48 @@ account the session's agent is run as.
 
 There is one session and no member keeps a conversation of its own for it.
 
-- **An agent the platform runs** is given the conversation, not a message:
-  everything since its last turn, and a summary of what came before when
-  the whole does not fit its model. Its runtime rebuilds the turn from what
-  it was given and keeps nothing after the answer.
-- **A native agent** reads the whole session through `team_read`.
-- **One turn at a time.** The agents a message names run in the order
-  named. The agent the session was opened on runs first when the message is
-  its own too.
-- **Members.** Only agents run as the account the session's agent is run
-  as, and the native agents of people who write in the session. Any other
-  is refused, in a sentence that names team mode: a conversation never
-  crosses accounts, a message's text may.
-- **No agent to agent.** Every agent reads every answer. The person names
-  who continues.
+**Where the history lives.** The session's history is one record held by
+the platform, in the store of the MCP server. It belongs to no agent: every
+member is equal before it, and it outlives any member that stops. The
+session is run as one account, the one it was created for.
+
+**What is shared.**
+
+| Shared | Not shared |
+|---|---|
+| People's messages | The inputs and outputs of a tool call |
+| Agents' answers | An agent's files and workspace |
+| One line per tool an agent called: the tool and its outcome | An agent's memory and its own reasoning |
+
+**How a member reads it.** Every member reads through the MCP server, an
+agent the platform runs included: there is one path.
+
+- `team_read` answers the session since the member's last turn, and the
+  whole of it the first time.
+- **A history too long for a model** is read as one shared summary and the
+  recent messages in full. The platform writes the summary once, when the
+  history passes the bound, and every member reads the same one: there is
+  one version of the past, paid for once.
+- A member's turn starts from that reading. An agent the platform runs
+  keeps nothing after its answer. A native agent keeps its own conversation
+  in its tool, on its person's machine.
+
+**How a member writes it.** `team_reply` posts the member's answer, and its
+tool lines, as one turn of the record, under its stamped author.
+
+**One turn at a time.** The record has one writer. The agents a message
+names run in the order named, each after the answer before it was written.
+A message that names nobody is answered by the session's first member, the
+agent it was created with. When that agent is not running, the person is
+told to name one.
+
+**Members.** Only agents run as the account the session is run as, and the
+native agents of people who write in the session. Any other is refused, in
+a sentence that names team mode: a conversation never crosses accounts, a
+message's text may.
+
+**No agent to agent.** Every agent reads every answer. The person names
+who continues.
 
 ## The rules of both modes
 
