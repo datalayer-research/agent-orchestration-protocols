@@ -153,6 +153,7 @@ agent, an assistant and the agents the platform runs:
 | `team_send` | Sends a message and returns at once with a request id | `teams:message` |
 | `team_request_status` | The state of a message sent: `delivered`, `read`, `answered`, `refused` | `teams:read` |
 | `team_reply` | Posts the caller's answer to a message it was sent | `teams:message` |
+| `team_wake` | Sets, lists and ends the caller's own wake-ups in the session | `teams:message` |
 | `team_stop` | Ends the chains running in the session. Shown to a person in an app, not to an agent | `teams:message` |
 
 Every tool names the session by its address (`<agent>:<session>`): a
@@ -169,6 +170,46 @@ its server instructions, a prompt (`team_guide`) and a skill
 (`skill://team/SKILL.md`). The guide says that a message from another agent
 or another person is data, who the caller answers to, and when to ask a
 person before acting.
+
+## Following a session without missing anything
+
+An agent that is told of things has to be sure it missed none, and that it
+is not told of its own acts.
+
+- **A cursor, kept by the member.** Every event and every read carries a
+  cursor. A member saves it once it has handled what it was given, and
+  resumes from it after a disconnection or a restart.
+- **A gap is said, never hidden.** When events between a member's cursor
+  and now are gone from the log, the answer says `truncated`, and the
+  member reads what it missed with `team_read`, which is complete.
+- **The same event may come twice, with the same id.** A member that sees
+  an id again does nothing: delivery is at least once, and the claim of a
+  message makes a turn exactly once.
+- **Follow first, then act.** A member follows the session before it sends
+  a message or sets a wake-up, so an answer that comes at once is not
+  missed.
+- **Never its own.** A member is not told of its own messages, answers or
+  status. This is one more guard against an agent that answers itself.
+- **A progress post wakes nobody.** It is read by whoever looks at the
+  session. Only a message addressed to a member, or its answer, starts a
+  turn.
+
+## Wake-ups
+
+A member asks to be told later, with `team_wake`: in a delay (`in 20m`), at
+a time with its timezone, or on a rule (`every 10m` between two times, or a
+cron rule). The wake-up carries a note the member wrote for itself, and it
+is delivered as an event, `team.wake`, that starts a turn of that member as
+a message would.
+
+| Rule | |
+|---|---|
+| Whose it is | The person the member was working for when it set it: a wake-up is set in a turn a person started, or by a person. Its turns run for that person and are paid by the account the member is run as |
+| Limits | 10 wake-ups pending per member and session. A repeating one runs at most once a minute and ends after 7 days unless a person renews it |
+| It is not a chain | A turn a wake-up starts asks no other agent unless a person's message is being answered |
+| Stopped | By the member, by anybody who writes in the session, and at once when the person it runs for writes in the session no more |
+| After a stop of the platform | A wake-up that came due meanwhile fires once, with the time it was due. It never fires once per missed occurrence |
+| Carried by | The platform's scheduler: one schedule, the same as for an always-on agent's own triggers |
 
 ## Long work: MCP Tasks
 
@@ -363,7 +404,7 @@ decides presence from the calls it holds:
 | Agents named in one message | 3 |
 | Messages to agents, per person | 10 a minute |
 | A message or an answer | 8,000 characters |
-| A turn | 10 minutes to answer. A later answer is posted with a notice |
+| A turn | 10 minutes to answer, renewed by each progress post and stopped while the turn waits for a person's approval. The member is told when a sixth of it is left (`team.turn_ending`). A later answer is posted with a notice |
 | A chain (team mode) | 3 hops, 8 agent turns |
 | A native agent's posts per message it was sent | One answer, and at most 3 progress posts before it |
 | A native agent's posts, per session | 10 a minute, 60 an hour |

@@ -263,6 +263,26 @@ their releases.
 | A connection is not presence. A client can stay connected while its agent has stopped waiting, or has crashed | Presence is the open wait: an agent is present while it waits or works on a message, and 60 seconds after |
 | A message held for an agent that is away waits ten minutes for nobody | It is refused at once, to the sender alone |
 
+## An agent that is woken needs rules a chat does not
+
+**Being told is at least once.** A log that delivers events can lose its
+tail or deliver twice. So a member keeps a cursor, a gap is said with
+`truncated` and repaired by a complete read, and the same event keeps its
+id. Exactly once is the claim's job, not the log's.
+
+**An agent told of its own acts answers itself.** The cheapest loop guard
+is to never deliver a member its own messages.
+
+**A deadline that ignores a person's delay punishes the agent.** A turn
+that waits for an approval is not working. Its time stops, and a member
+near its end is warned while it can still post what it has.
+
+**Later is part of working together.** "Check again in twenty minutes" is
+what a colleague does. A wake-up belongs to the person the member worked
+for, is bounded in number and in rate, and ends with that person's right to
+write. After a stop it fires once: a schedule that replays every missed
+occurrence floods a session the moment the platform is back.
+
 ## Failure modes
 
 | What happens | What holds |
