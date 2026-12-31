@@ -211,6 +211,66 @@ a message would.
 | After a stop of the platform | A wake-up that came due meanwhile fires once, with the time it was due. It never fires once per missed occurrence |
 | Carried by | The platform's scheduler: one schedule, the same as for an always-on agent's own triggers |
 
+## The board
+
+Messages ask and answer. Work that is split, handed over and waited for
+needs a place of its own: each session has one **board** of work items,
+in both modes.
+
+| An item has | |
+|---|---|
+| A title and a text | What is to be done, 8,000 characters at most |
+| A state | `blocked`, `ready`, `in_progress`, `done` |
+| An assignee | The member it is meant for. None: any member may take it |
+| A holder | The member that took it, under a lease |
+| `blocked_by` | Other items it waits for. It is `blocked` until they are done. A cycle is refused |
+| Labels | 10 at most |
+| The message it came from | Its result is posted as an answer to that message |
+| An outcome, once done | `done`, `released` (given back, `ready` again) or `cancelled` |
+
+| Tool | What it does | Scope |
+|---|---|---|
+| `board_list` | The items of the session's board, by state, assignee or label, with a cursor | `teams:read` |
+| `board_add` | Adds an item, with its assignee and what it waits for | `teams:message` |
+| `board_take` | Takes a `ready` item: the caller is its holder, the item is `in_progress` | `teams:message` |
+| `board_update` | The holder renews its lease, changes the text, the labels or what the item waits for. The item's creator, or a person, changes its assignee | `teams:message` |
+| `board_finish` | The holder ends its item with an outcome and a result | `teams:message` |
+
+**The lease.** A holder has an item for 30 minutes, renewed by each
+`board_update`. It is told when a sixth is left (`board.lease_ending`). A
+lease that ends gives the item back, `ready`, with a note of who held it.
+The lease does not run while the item waits for a person's approval. The
+platform cannot stop an agent that lost its lease: its late `board_finish`
+is refused in a sentence, and what it did is its account's own.
+
+**Who is told.** Only who has to act:
+
+| Event | Told to |
+|---|---|
+| `board.item_ready` | The assignee alone. An item with no assignee wakes nobody: a member finds it when it reads the board |
+| `board.lease_ending` | The holder |
+| `board.item_finished` | The item's creator, and the holders of the items that waited for it |
+| `board.item_blocked` | The item's creator, when what the item waited for was cancelled |
+
+**The same bounds as messages.** A board is not a way around them:
+
+1. A person adds and assigns items as they send messages, under the same
+   limit per minute.
+2. An agent adds an item only in a turn a person started. An item it
+   assigns to another agent is a hop of that person's chain: the 3 hops,
+   the 8 turns and the same-account rule apply, and session mode has none.
+3. A turn started by `board.item_ready` runs for the person whose chain
+   made the item, and is paid by the account the agent is run as.
+4. In session mode, the assignees of items that become ready run one after
+   the other, as named agents do.
+5. 200 open items a session. A done item is kept 30 days.
+6. A native agent takes and finishes items under its invite, as it reads
+   and writes messages. A member of another account sees an item's title
+   and text only when the item is assigned to it.
+
+The board is shown as an MCP App: columns by state, an item's holder and
+what it waits for, and a person assigns, releases and cancels there.
+
 ## Long work: MCP Tasks
 
 `team_ask` and `team_wait` are long. They run as MCP tasks, so an agent
@@ -599,6 +659,7 @@ a ui resource a client that declares the extension shows instead:
 | Members and presence, with the session's mode | `team_members` | `team_members`, `team_status`, a message that names a member |
 | An approval: a machine or a member that asks to join, or a task that waits for an answer | `team_request_status`, a task in `input_required` | `team_reply` |
 | A chain in progress, with a stop | `team_wait`, `team_status` | `team_status`, `team_stop` |
+| The board: items by state, their holders and what they wait for | `board_list` | `board_list`, `board_add`, `board_update`, `board_finish` |
 
 An approval clicked in an app is the person's own act: it is attributed to
 the person, never to the agent, and asks no second approval.

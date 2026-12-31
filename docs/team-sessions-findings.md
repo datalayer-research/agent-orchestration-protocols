@@ -283,6 +283,25 @@ for, is bounded in number and in rate, and ends with that person's right to
 write. After a stop it fires once: a schedule that replays every missed
 occurrence floods a session the moment the platform is back.
 
+## Split work needs a board, and the board needs the same bounds
+
+**A message is a bad place to keep work.** Who took it, whether it is
+still being done, and what it waits for are not in a conversation. An item
+with a holder, a lease and `blocked_by` answers the three.
+
+**Holding is a lease, not a flag.** An agent that took an item and stopped
+would hold it for ever. A lease gives it back, and a warning at a sixth
+left lets a working agent renew.
+
+**Tell only who has to act.** Waking every member for every item costs one
+model call per member to learn it was for somebody else. An item with an
+assignee wakes that member, and an item with none wakes nobody.
+
+**A board is a second way to ask an agent, so it has the first one's
+limits.** An item an agent assigns to another agent is a hop of a person's
+chain. Without that, a board would be the loop the chain's bounds exist to
+prevent.
+
 ## Failure modes
 
 | What happens | What holds |
