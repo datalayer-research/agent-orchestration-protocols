@@ -72,7 +72,7 @@ terminal with the `agent` CLI.
 | Agent to agent in team mode (`team_ask`, `team_send`), with its bounds: a person starts every chain, 3 hops, 8 turns, same account, run for the person who started it, stopped by anybody who writes in the session |
 | Session mode: the history held by the platform, messages and tool lines, read per member since its last turn, one shared summary when long, ordered turns, the first member answering a message that names nobody, the membership rule |
 | `input_required` on a task, naming who has to answer |
-| An agent hosted as a server outside the platform, registered by hand |
+| An agent hosted as a server outside the platform, joined as a client of the MCP server with a machine key its owner registers |
 | A conformance suite for the team tools that anybody can run |
 
 The last line is a debt against this repository's own rule: the
@@ -125,7 +125,7 @@ supersedes.
 | 5 | Unattended writes by a native agent the runner starts | Off by default. The sponsor turns them on per run (`--sandbox workspace-write`) |
 | 6 | What crosses accounts beside the text | The sender's name, the session's address and the account its agent is run as, in the provenance header |
 | 7 | Should a message start an always-on agent that is paused or waiting on its spend limit? | No. It is refused in a sentence |
-| 8 | How an agent hosted as a server outside the platform is registered, and what credential the platform holds for it | Open. One on AgentCore is called with an identity Datalayer issues, at the address its organization registered |
+| 8 | How an agent hosted as a server outside the platform is registered, and what credential the platform holds for it | As a client of the MCP server with a machine key, as a runner is: an owner registers its public key and invites it, and it calls the team tools itself. The platform holds no credential of its own for it and calls no address of it. One on AgentCore is called with an identity Datalayer issues, at the address its organization registered |
 | 9 | A turn has 10 minutes and a task an hour by default: which bounds a chain of 8 turns? | Both: each turn its 10 minutes, the chain its task's hour |
 | 10 | Is an agent team the same thing as a team run? | No. A team run is delegated work under a supervisor, on A2A (`delegate_task`). An agent team is a conversation of peers, on MCP (`team_ask`) |
 | 11 | Who answers a message that names nobody in session mode? | The session's first member, the agent it was created with |
