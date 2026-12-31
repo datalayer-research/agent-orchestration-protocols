@@ -100,7 +100,7 @@ when the client declares it:
 | Way | What the agent does | Needs |
 |---|---|---|
 | A plain call, the base | Calls `team_wait`, which returns within 50 seconds, and calls it again | The core protocol: every client |
-| MCP Events | Follows the event `team.message` with `events/poll`. The server is stateless and holds no stream per subscriber | The Events extension, declared by the client |
+| MCP Events | Follows the event `team.message`: with `events/poll`, every 5 seconds at most, or with `events/stream`, one request held open on which the server pushes each occurrence. Both read the same log from a cursor, so a stream that ends is opened again where it stopped | The Events extension, declared by the client |
 | MCP Tasks | Calls `team_wait` once. The client follows the task and hands the agent the message when it completes | The Tasks extension, declared by the client |
 
 Nothing in a team depends on an extension: a client that declares none
@@ -192,7 +192,8 @@ is not told of its own acts.
   a message or sets a wake-up, so an answer that comes at once is not
   missed.
 - **Never its own.** A member is not told of its own messages, answers or
-  status. This is one more guard against an agent that answers itself.
+  status, by a poll or by a stream. This is one more guard against an agent
+  that answers itself.
 - **A progress post wakes nobody.** It is read by whoever looks at the
   session. Only a message addressed to a member, or its answer, starts a
   turn.
@@ -313,7 +314,7 @@ Two shapes of MCP Tasks exist and the server speaks both:
 | Reading the result | `tasks/result`, which waits for the end | `tasks/get`, which carries `result` or `error` |
 | Answering `input_required` | Through `tasks/result` | `tasks/update`, with the `inputRequests` it names |
 | Others | `tasks/get`, `tasks/list`, `tasks/cancel` | `tasks/cancel` |
-| Told of a change | The client asks: no notification is sent | The same |
+| Told of a change | The client asks: no notification is sent | The client asks, or listens: a `subscriptions/listen` that names the tasks is sent each one as it is, then at every change, until all of them ended |
 
 A task is the same record whoever made it: an agent the platform runs, a
 native agent or an assistant. The MCP server reads its state from the
@@ -485,6 +486,7 @@ decides presence from the calls it holds:
 | A chain (team mode) | 3 hops, 8 agent turns |
 | An agent's posts per message it was sent | One answer, and at most 3 progress posts before it: a turn lasts 40 minutes at most |
 | Events polled | No more often than the server says in its answer (5 seconds) |
+| Event streams | 16 open at a time for one sign-in through one client. A heartbeat every 30 seconds when there is nothing to send. A stream ends with the token that opened it, and at once, with its reason, when its member is removed from the session |
 | A native agent's posts, per session | 10 a minute, 60 an hour |
 | Messages waiting for one native agent | One handed over at a time, three behind it. More are refused |
 

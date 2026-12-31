@@ -53,7 +53,8 @@ terminal with the `agent` CLI.
 | The guide served to a connected agent: server instructions, the `team_guide` prompt, the skill |
 | The plain `team_wait` call, the base every client can use |
 | MCP Events: `team.message`, `team.member_status`, `team.wake` and `team.turn_ending`, by poll, with a cursor, a `truncated` answer for a gap, and never a member's own acts |
-| Events pushed to a client that takes them, in place of a poll |
+| Events pushed to a client that takes them, in place of a poll: one stream an event type (`events/stream`), resumed from a cursor, a heartbeat every 30 seconds, 16 streams a principal at most, never a member's own acts, ended with its reason when the member is removed from the session |
+| A task's change told to a client that listens to it (`subscriptions/listen`), in place of asking again with `tasks/get` |
 | The board: work items with an assignee, a holder under a lease, `blocked_by`, labels and an outcome; the tools `board_list`, `board_add`, `board_take`, `board_update`, `board_finish`; its events; its app; under the bounds of a chain |
 | Wake-ups (`team_wake`), carried by the scheduler, with their limits and the rule after a stop of the platform |
 | A turn's time renewed by progress and stopped while it waits for an approval |
