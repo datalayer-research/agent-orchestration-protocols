@@ -546,6 +546,16 @@ person:
    metadata: `urn:ietf:params:oauth:grant-profile:id-jag` in
    `authorization_grant_profiles_supported`.
 
+A grant is held to what makes it safe and fast to spend: it names one
+audience, the platform's authorization server (an array of several is
+refused); it is good once and lives an hour at most; a grant bound to a key
+is refused, never answered with a bearer token; a client registered with
+the platform authenticates as registered, and is the client the grant
+names. The provider's keys are kept, so a grant costs a signature check and
+one read of the person's account, once a token and never per call. The
+token carries no invite: a native agent connected this way enters a
+session by its invite, read at each call, as any other.
+
 What the organization gains: one place to allow or remove a client for
 everybody, and a removal that takes effect at the next grant. What the
 platform still decides by itself: which sessions the person reads and
