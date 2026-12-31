@@ -205,8 +205,11 @@ a message would.
 | Rule | |
 |---|---|
 | Whose it is | The person the member was working for when it set it: a wake-up is set in a turn a person started, or by a person. Its turns run for that person and are paid by the account the member is run as |
-| Limits | 10 wake-ups pending per member and session. A repeating one runs at most once a minute and ends after 7 days unless a person renews it |
-| It is not a chain | A turn a wake-up starts asks no other agent unless a person's message is being answered |
+| Limits | 10 wake-ups pending per member and 20 per session. A repeating one runs at most once every 5 minutes and ends after 7 days unless a person renews it |
+| What its turn may do | Post in the session, and take, update and finish its own items. It asks no other agent and assigns no item to one: only a person's message starts a chain |
+| Session mode | Wake-ups exist. The turn takes its place in the order, as a named agent's does, and its note is written in the record |
+| A native agent that is away | The wake-up waits and is handed over once at its next wait, the latest occurrence only |
+| A person | Lists and ends the wake-ups of a session on the chain's card or with `agent sessions wakeups ls|rm <address>`. `team_stop` ends them with the chains when asked to |
 | Stopped | By the member, by anybody who writes in the session, and at once when the person it runs for writes in the session no more |
 | After a stop of the platform | A wake-up that came due meanwhile fires once, with the time it was due. It never fires once per missed occurrence |
 | Carried by | The platform's scheduler: one schedule, the same as for an always-on agent's own triggers |
@@ -230,14 +233,16 @@ in both modes.
 
 | Tool | What it does | Scope |
 |---|---|---|
-| `board_list` | The items of the session's board, by state, assignee or label, with a cursor | `teams:read` |
+| `board_list` | The items of the session's board, by state, assignee or label, 50 a page, with a cursor | `teams:read` |
 | `board_add` | Adds an item, with its assignee and what it waits for | `teams:message` |
 | `board_take` | Takes a `ready` item: the caller is its holder, the item is `in_progress` | `teams:message` |
-| `board_update` | The holder renews its lease, changes the text, the labels or what the item waits for. The item's creator, or a person, changes its assignee | `teams:message` |
-| `board_finish` | The holder ends its item with an outcome and a result | `teams:message` |
+| `board_update` | The holder renews its lease, changes the text, the labels or what the item waits for. The item's creator, or a person who writes in the session, changes its assignee | `teams:message` |
+| `board_finish` | The holder ends its item with an outcome and a result. A person who writes in the session releases or cancels any item | `teams:message` |
 
 **The lease.** A holder has an item for 30 minutes, renewed by each
-`board_update`. It is told when a sixth is left (`board.lease_ending`). A
+`board_update` and by each progress post of the turn that works on it: one
+clock for one piece of work. A `board_update` is not a post and counts
+against no post limit. It is told when a sixth is left (`board.lease_ending`). A
 lease that ends gives the item back, `ready`, with a note of who held it.
 The lease does not run while the item waits for a person's approval. The
 platform cannot stop an agent that lost its lease: its late `board_finish`
@@ -249,7 +254,7 @@ is refused in a sentence, and what it did is its account's own.
 |---|---|
 | `board.item_ready` | The assignee alone. An item with no assignee wakes nobody: a member finds it when it reads the board |
 | `board.lease_ending` | The holder |
-| `board.item_finished` | The item's creator, and the holders of the items that waited for it |
+| `board.item_finished` | The item's creator. An item that waited for it and waits for nothing else becomes `ready`, and its assignee is told that |
 | `board.item_blocked` | The item's creator, when what the item waited for was cancelled |
 
 **The same bounds as messages.** A board is not a way around them:
@@ -265,8 +270,14 @@ is refused in a sentence, and what it did is its account's own.
    the other, as named agents do.
 5. 200 open items a session. A done item is kept 30 days.
 6. A native agent takes and finishes items under its invite, as it reads
-   and writes messages. A member of another account sees an item's title
-   and text only when the item is assigned to it.
+   and writes messages. A member of another account sees the items
+   assigned to it and no other: not their titles, their labels or that
+   they exist.
+7. A ready item for a native agent that is away waits for it and is
+   handed over at its next wait. Nobody waits for an answer, so nothing is
+   refused.
+8. A person works the board from the card, or from a terminal: `agent
+   sessions board ls|add|assign|release|cancel <address>`.
 
 The board is shown as an MCP App: columns by state, an item's holder and
 what it waits for, and a person assigns, releases and cancels there.
@@ -466,7 +477,8 @@ decides presence from the calls it holds:
 | A message or an answer | 8,000 characters |
 | A turn | 10 minutes to answer, renewed by each progress post and stopped while the turn waits for a person's approval. The member is told when a sixth of it is left (`team.turn_ending`). A later answer is posted with a notice |
 | A chain (team mode) | 3 hops, 8 agent turns |
-| A native agent's posts per message it was sent | One answer, and at most 3 progress posts before it |
+| An agent's posts per message it was sent | One answer, and at most 3 progress posts before it: a turn lasts 40 minutes at most |
+| Events polled | No more often than the server says in its answer (5 seconds) |
 | A native agent's posts, per session | 10 a minute, 60 an hour |
 | Messages waiting for one native agent | One handed over at a time, three behind it. More are refused |
 
