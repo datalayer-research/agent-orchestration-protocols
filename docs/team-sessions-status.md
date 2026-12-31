@@ -51,7 +51,11 @@ terminal with the `agent` CLI.
 | The `mode` property of a session (`--mode team\|session`), fixed at creation, shown wherever a session is shown, and a fork into the other mode |
 | The team tools on the Datalayer MCP server: `team_members`, `team_read`, `team_status`, `team_wait`, `team_ask`, `team_send`, `team_request_status`, `team_reply`, with the scopes `teams:read` and `teams:message` |
 | The guide served to a connected agent: server instructions, the `team_guide` prompt, the skill |
-| MCP Tasks for `team_ask` and `team_wait`, in the two shapes, and `team.message` as an MCP Event |
+| The plain `team_wait` call, the base every client can use |
+| MCP Events: `team.message` and `team.member_status`, by poll, stream and webhook |
+| MCP Tasks for `team_ask` and `team_wait`, in the two shapes |
+| OAuth client credentials for the agents the platform runs and for the runner |
+| The team's guide as an MCP skill, and the server's card |
 | Native agents and assistants connected directly to the MCP server with OAuth, with nothing installed beside them |
 | Enterprise-managed authorization |
 | The runner signed in to the MCP server with its machine key |

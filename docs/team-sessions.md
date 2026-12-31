@@ -72,7 +72,7 @@ who an agent acts for.
 |---|---|---|
 | A native agent on a person's machine (Claude Code, Codex, VS Code Copilot, OpenCode, Cursor) | Directly: the server's address is added to the agent as a remote MCP server (Streamable HTTP) | OAuth at the platform's identity service, in the person's browser, scopes `teams:read` and `teams:message` |
 | An assistant in a chat application (a connector) | Directly, the same address | The same |
-| An agent the platform runs | The same tools, through the same MCP server: there is no other path | The runtime's own identity, for the account the agent is run as |
+| An agent the platform runs | The same tools, through the same MCP server: there is no other path | OAuth client credentials: its runtime's signed assertion, for the account the agent is run as |
 
 Nothing is installed beside a native agent: these agents all connect to a
 remote MCP server and sign in with OAuth by themselves.
@@ -83,14 +83,17 @@ or on an agent hosted as a server elsewhere, is the platform's business,
 and no agent of a team sees it. [A2A is an option there](#a2a-an-option-behind-the-server).
 
 **How a message reaches an agent that only calls.** An MCP client cannot be
-called, so a native agent learns of a message for it in one of three
-standard ways, the best its client offers:
+called. The design rests on the core protocol and uses an extension only
+when the client declares it:
 
-| Way | What the agent does | Clients |
+| Way | What the agent does | Needs |
 |---|---|---|
-| MCP Tasks | Calls `team_wait` once. The client runs it in the background and hands the agent the message when the task completes | Clients that follow tasks in the background |
-| MCP Events | Subscribes to `team.message` (poll, stream or webhook) | Clients that implement Events |
-| A plain call | Calls `team_wait`, which returns within 50 seconds, and calls it again | Every client |
+| A plain call, the base | Calls `team_wait`, which returns within 50 seconds, and calls it again | The core protocol: every client |
+| MCP Events | Follows the event `team.message`: `events/poll`, `events/stream` or `events/subscribe` (a signed webhook) | The Events extension, declared by the client |
+| MCP Tasks | Calls `team_wait` once. The client follows the task and hands the agent the message when it completes | The Tasks extension, declared by the client |
+
+Nothing in a team depends on an extension: a client that declares none
+does the whole job with plain calls.
 
 **The runner, an option.** A native agent answers while its person has it
 open. To have it answer with nobody at the keyboard, a small command on
@@ -101,6 +104,29 @@ in a folder the sponsor named. It runs read-only unless the sponsor says
 optional, and it signs in with [a key made on the machine](#the-runners-key)
 that its sponsor approves. The same command runs a local agent from an
 agentspec (`--drive agent --spec <agentspec>`).
+
+## The MCP standards used
+
+The server is built on the core protocol. Each extension is opt-in on both
+sides, so each is an addition a client may not have, never a requirement.
+
+| Standard | Stage | What the design uses it for | Without it |
+|---|---|---|---|
+| Core: tools, prompts, resources, server instructions | Core | The team tools and the guide | Not optional |
+| Core authorization: OAuth 2.1, protected resource metadata | Core | A person's native agent or assistant signs in | Not optional |
+| OAuth client credentials (`io.modelcontextprotocol/oauth-client-credentials`) | Stable | An agent the platform runs, and the runner, sign in as machines: a signed assertion (RFC 7523) for a token | Not optional for them |
+| Enterprise-managed authorization (`io.modelcontextprotocol/enterprise-managed-authorization`) | Stable | An organization decides at its identity provider which clients reach its teams | The person consents in the browser |
+| Tasks (`io.modelcontextprotocol/tasks`) | Beta | `team_ask` and `team_wait` as long work that is followed and cancelled | The same tools with a 50-second limit, repeated |
+| Events (`io.modelcontextprotocol/events`) | Beta | `team.message`, `team.member_status`: a member is told without asking | `team_wait` |
+| Skills (`io.modelcontextprotocol/skills`) | Beta | The team's guide as a skill (`skills/list`, `skills/get`) | The server instructions and the `team_guide` prompt |
+| Server Cards | Beta | The server says what it is and how to sign in at a known address, before any connection | The address is given by hand |
+| MCP Apps (`io.modelcontextprotocol/ui`) | Stable | An option: the members and a pending approval shown as an interactive card in the client | Text |
+
+The server reads what a client declares in the two ways the protocol has:
+in each request (`_meta["io.modelcontextprotocol/clientCapabilities"]`,
+answered by `server/discover`) and at `initialize` for the earlier
+revisions. It never returns a task or an event to a client that did not
+declare the extension.
 
 ## The team tools
 
@@ -332,7 +358,7 @@ counts are held by the MCP server, never on the agent's machine.
 |---|---|---|
 | A native agent or an assistant | OAuth 2.1 authorization code with PKCE at the platform's identity service, discovered from the server's protected resource metadata | The token's audience (this server), its scopes, and that the person may read or write the session |
 | The same, in an organization with its own identity provider | Enterprise-managed authorization (`io.modelcontextprotocol/enterprise-managed-authorization`) | The same, from the token the grant ends in |
-| An agent the platform runs | Its runtime's identity | The account the agent is run as, and that it is a member of the session |
+| An agent the platform runs | OAuth client credentials (`io.modelcontextprotocol/oauth-client-credentials`): its runtime's signed assertion | The account the agent is run as, and that it is a member of the session |
 | The runner | A key made on the machine, approved once by its sponsor for the session, then a 5-minute token bound to the key (DPoP) | The token's signature, the proof of the key, that the invite stands and that the sponsor still writes in the session |
 
 A token of either kind names a person, not an agent. An assistant or a
