@@ -209,7 +209,7 @@ a message would.
 | What its turn may do | Post in the session, and take, update and finish its own items. It asks no other agent and assigns no item to one: only a person's message starts a chain |
 | Session mode | Wake-ups exist. The turn takes its place in the order, as a named agent's does, and its note is written in the record |
 | A native agent that is away | The wake-up waits and is handed over once at its next wait, the latest occurrence only |
-| A person | Lists and ends the wake-ups of a session on the chain's card or with `agent sessions wakeups ls|rm <address>`. `team_stop` ends them with the chains when asked to |
+| A person | Lists, renews and ends the wake-ups of a session on the chain's card, or with `agent sessions wakeups ls <address>`, `renew <address> <wake-up>` and `rm <address> <wake-up>`. `team_stop` ends them with the chains when asked to |
 | Stopped | By the member, by anybody who writes in the session, and at once when the person it runs for writes in the session no more |
 | After a stop of the platform | A wake-up that came due meanwhile fires once, with the time it was due. It never fires once per missed occurrence |
 | Carried by | The platform's scheduler: one schedule, the same as for an always-on agent's own triggers |
