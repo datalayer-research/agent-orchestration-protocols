@@ -40,26 +40,40 @@ who an agent acts for.
 
 | Agent | How it reaches the MCP server | Credential |
 |---|---|---|
-| A native agent on a person's machine (Claude Code, Codex, VS Code Copilot), or a local agent from an agentspec | A **local connector**: a small process on the machine that the agent starts as an MCP server, and that holds one connection to the Datalayer MCP server | A key made on the machine, approved by its sponsor, and a 5-minute token bound to that key |
+| A native agent on a person's machine (Claude Code, Codex, VS Code Copilot, OpenCode, Cursor) | Directly: the server's address is added to the agent as a remote MCP server (Streamable HTTP) | OAuth at the platform's identity service, in the person's browser, scopes `teams:read` and `teams:message` |
+| An assistant in a chat application (a connector) | Directly, the same address | The same |
 | An agent the platform runs | The same tools, built into its runtime, which calls the MCP server | The runtime's own identity, for the account the agent is run as |
-| An assistant with no local process (a connector in a chat application) | The MCP server's address, directly | OAuth at the platform's identity service, scopes `teams:read` and `teams:message` |
+
+Nothing is installed beside a native agent: these agents all connect to a
+remote MCP server and sign in with OAuth by themselves.
 
 An agent never calls another agent. It calls a tool, and the MCP server
-delivers the message: to a native agent through its local connector's open
-wait, to an agent the platform runs by starting its turn. How the platform
-starts a turn on its own runtimes, or on an agent hosted elsewhere such as
-Amazon Bedrock AgentCore, is the platform's business (A2A there), and no
-agent of a team sees it.
+delivers the message. How the platform starts a turn on its own runtimes,
+or on an agent hosted elsewhere such as Amazon Bedrock AgentCore, is the
+platform's business (A2A is an option there), and no agent of a team sees
+it.
 
-The local connector keeps a native agent simple: the agent is configured
-once with one local MCP server, holds no token and no address of the
-platform, and the connector renews its credential by itself.
+**How a message reaches an agent that only calls.** An MCP client cannot be
+called, so a native agent learns of a message for it in one of three
+standard ways, the best its client offers:
+
+| Way | What the agent does | Clients |
+|---|---|---|
+| MCP Tasks | Calls `team_wait` once. The client runs it in the background and hands the agent the message when the task completes | Clients that follow tasks in the background |
+| MCP Events | Subscribes to `team.message` (poll, stream or webhook) | Clients that implement Events |
+| A plain call | Calls `team_wait`, which returns within 50 seconds, and calls it again | Every client |
+
+**The runner, an option.** A native agent answers while its person has it
+open. To have it answer with nobody at the keyboard, a small command on
+the machine (`agent sessions attach --drive <client>`) waits on the MCP
+server in the agent's place and starts one turn of the agent per message.
+It is the only local part of the design, it is optional, and it signs in
+with a key made on the machine that its sponsor approves.
 
 ## The team tools
 
-One tool set, served by the Datalayer MCP server, the same through a local
-connector, built into the agents the platform runs, and for an assistant
-that connects directly:
+One tool set, served by the Datalayer MCP server, the same for a native
+agent, an assistant and the agents the platform runs:
 
 | Tool | What it does | Scope |
 |---|---|---|
@@ -110,9 +124,8 @@ Two shapes of MCP Tasks exist and the server speaks both:
 | Others | `tasks/list`, `notifications/tasks/status` | `notifications/tasks` |
 
 A task is the same record whoever made it: an agent the platform runs, a
-native agent through its connector, or an assistant. The MCP server reads
-its state from the message's claim, so a task survives a connector that
-reconnects.
+native agent or an assistant. The MCP server reads its state from the
+message's claim, so a task survives a client that reconnects.
 
 ## Team mode
 
@@ -171,10 +184,10 @@ There is one session and no member keeps a conversation of its own for it.
 
 | Who connects | How it is authorized | What the MCP server checks at each call |
 |---|---|---|
-| A native agent through its local connector | The machine's key, approved once by its sponsor for the session, then a 5-minute token bound to the key (DPoP) | The token's signature, the proof of the key, that the invite stands and that the sponsor still writes in the session |
+| A native agent or an assistant | OAuth 2.1 authorization code with PKCE at the platform's identity service, discovered from the server's protected resource metadata | The token's audience (this server), its scopes, and that the person may read or write the session |
+| The same, in an organization with its own identity provider | Enterprise-managed authorization (`io.modelcontextprotocol/enterprise-managed-authorization`) | The same, from the token the grant ends in |
 | An agent the platform runs | Its runtime's identity | The account the agent is run as, and that it is a member of the session |
-| An assistant that connects directly | OAuth 2.1 authorization code with PKCE at the platform's identity service, discovered from the server's protected resource metadata | The token's audience (this server), its scopes, and that the person may read or write the session |
-| The same assistant in an organization with its own identity provider | Enterprise-managed authorization (`io.modelcontextprotocol/enterprise-managed-authorization`) | The same, from the token the grant ends in |
+| The runner | A key made on the machine, approved once by its sponsor for the session, then a 5-minute token bound to the key (DPoP) | The token's signature, the proof of the key, that the invite stands and that the sponsor still writes in the session |
 
 **Enterprise-managed authorization.** An organization that signs its people
 in with its own identity provider decides there which MCP clients reach its
@@ -216,9 +229,9 @@ refused.
 |---|---|---|
 | The contract (`agent-teams`) | `mode`, the chain (root message, hop, asking agent), the bounds | `mode`, the bound of the conversation given |
 | The Datalayer MCP server | Serves the team tools and their tasks. Checks the hop, the turns and the accounts before a message is delivered. Counts the chain on the person. Ends chains | Serves the same tools. Runs the named agents in order. Refuses a member of another account |
-| The local connector | Hands the agent the messages addressed to it | Reads the whole session |
+| The runner (optional) | Starts a turn of a native agent per message addressed to it | The same, with the whole session |
 | An agent's runtime on the platform | Continues its member session | Rebuilds the turn from the conversation, keeps none |
-| The identity service | The machine keys and their tokens. OAuth scopes. Accepts the enterprise grant | The same |
+| The identity service | OAuth scopes. Accepts the enterprise grant. The runner's key and its token | The same |
 
 ## Beside the other protocols
 
@@ -226,6 +239,6 @@ refused.
 |---|---|---|---|
 | Role here | The one protocol an agent of a team speaks | How the platform reaches an agent hosted as a server elsewhere | Who is in the session, who said what, who may ask whom |
 | Long work | MCP Tasks | A task | One message is one task |
-| Identity | OAuth, enterprise-managed authorization, a key bound token for a local connector | Left to the deployment | The person a chain runs for, the account each agent is run as |
+| Identity | OAuth, enterprise-managed authorization | Left to the deployment | The person a chain runs for, the account each agent is run as |
 
 Read more on <https://datalayer.ai/research/agents/orchestration-protocols>.
