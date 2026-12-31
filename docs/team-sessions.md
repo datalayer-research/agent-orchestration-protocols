@@ -21,7 +21,15 @@ Datalayer MCP server.
 
 This page is the target design. [The reasons](./team-sessions-findings.md)
 say why it has this shape. [The status](./team-sessions-status.md) says
-what runs on the hosted platform and what is to be implemented.
+what runs on the hosted platform, what is to be implemented, and in which
+order.
+
+**An agent team is not a team run.** A team run is delegated work: a
+supervisor hands tasks to workers and answers for the result, on A2A with
+[the orchestration extension](./extension-v1.md) (`delegate_task`). An agent
+team is a conversation: people and agents as peers in a session, on MCP
+(`team_ask`). A member of an agent team may itself be the supervisor of a
+team run. The two never share a tool.
 
 ## The two modes
 
@@ -120,13 +128,13 @@ sides, so each is an addition a client may not have, never a requirement.
 | Events (`io.modelcontextprotocol/events`) | Beta | `team.message`, `team.member_status`: a member is told without asking | `team_wait` |
 | Skills (`io.modelcontextprotocol/skills`) | Beta | The team's guide as a skill (`skills/list`, `skills/get`) | The server instructions and the `team_guide` prompt |
 | Server Cards | Beta | The server says what it is and how to sign in at a known address, before any connection | The address is given by hand |
-| MCP Apps (`io.modelcontextprotocol/ui`) | Stable | An option: the members and a pending approval shown as an interactive card in the client | Text |
+| MCP Apps (`io.modelcontextprotocol/ui`) | Stable | [The team's apps](#where-each-part-is-built): the members, a pending approval and a chain in progress, shown as interactive cards in the client | Text |
 
 The server reads what a client declares in the two ways the protocol has:
 in each request (`_meta["io.modelcontextprotocol/clientCapabilities"]`,
 answered by `server/discover`) and at `initialize` for the earlier
-revisions. It never returns a task or an event to a client that did not
-declare the extension.
+revisions. It never returns a task, an event or an app to a client that did
+not declare the extension.
 
 ## The team tools
 
@@ -169,7 +177,7 @@ open.
 | `input_required` | The asked agent stopped on an approval: its sponsor, or the person the chain runs for, has to answer. The task says who |
 | The result | The agent's answer, also posted in the session |
 | Cancel | `tasks/cancel` stops the wait and the hops that have not started. A turn that is running finishes |
-| Lifetime | An hour by default. A task belongs to the account and the client that made it: nobody else reads or cancels it |
+| Lifetime | An hour by default. A turn has 10 minutes, so the hour bounds a whole chain: a chain still running at its task's end is stopped. A task belongs to the account and the client that made it: nobody else reads or cancels it |
 | A client without Tasks | The same tools, with a 50-second limit, and `team_wait` to continue |
 
 Two shapes of MCP Tasks exist and the server speaks both:
@@ -444,6 +452,11 @@ A native agent on a person's machine keeps its own permission prompts,
 which its sponsor answers at the machine: the session asks, the sponsor's
 machine decides.
 
+**Every method that acts is mediated.** The MCP server applies policy to a
+tool call, to a resource read, and to what the extensions add: making,
+answering and cancelling a task, subscribing to events, and a tool call an
+app makes for the person who clicked.
+
 ## A2A, an option behind the server
 
 A2A is not what the agents of a team speak. It has one possible place: how
@@ -493,6 +506,15 @@ MCP.
 The foundation reads what a client declares, in each request or at
 `initialize`, and gives a client only what it declared.
 
+A server built on another takes its extensions from the foundation and
+holds none of its own: the Jupyter MCP Server, which the Datalayer MCP
+server extends, serves its long tools through the same Tasks Extension.
+
+**The team tools are served once, for everybody.** The Datalayer MCP server
+serves them at its front, not in a process per person: presence, the open
+waits and the counts of a chain are held in one place, and its store keeps
+the tasks, the events and, in session mode, the history.
+
 **agent-runtimes supports every extension**, on both sides:
 
 | Extension | As a client of an MCP server (an agent the platform runs) | As a host (the chat on the web, the desktop application, VS Code) |
@@ -515,6 +537,11 @@ a ui resource a client that declares the extension shows instead:
 
 An approval clicked in an app is the person's own act: it is attributed to
 the person, never to the agent, and asks no second approval.
+
+**Two kinds of interface, each with its job.** MCP Apps is for an interface
+an MCP server serves with its tools. A2UI is for a surface an agent
+composes itself in its answer. agent-runtimes hosts both, and no other:
+an interface from a server reaches the chat as an MCP App.
 
 ## What each part does
 

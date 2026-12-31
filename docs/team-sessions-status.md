@@ -49,21 +49,23 @@ terminal with the `agent` CLI.
 | Part |
 |---|
 | The `mode` property of a session (`--mode team\|session`), fixed at creation, shown wherever a session is shown, and a fork into the other mode |
-| The team tools on the Datalayer MCP server: `team_members`, `team_read`, `team_status`, `team_wait`, `team_ask`, `team_send`, `team_request_status`, `team_reply`, with the scopes `teams:read` and `teams:message` |
+| The team tools on the Datalayer MCP server: `team_members`, `team_read`, `team_status`, `team_wait`, `team_ask`, `team_send`, `team_request_status`, `team_reply`, `team_stop`, with the scopes `teams:read` and `teams:message` |
 | The guide served to a connected agent: server instructions, the `team_guide` prompt, the skill |
 | The plain `team_wait` call, the base every client can use |
 | MCP Events: `team.message` and `team.member_status`, by poll, stream and webhook |
 | MCP Tasks for `team_ask` and `team_wait`, in the two shapes |
 | OAuth client credentials for the agents the platform runs and for the runner |
 | The team's guide as an MCP skill, and the server's card |
-| The MCP extensions as reactor extensions in the reactor MCP server: tasks, events, skills, apps, authorization metadata, discovery |
-| agent-runtimes supporting every extension, as a client and as the host of MCP Apps |
+| The MCP extensions as reactor Extensions in the reactor MCP server: tasks, events, skills, apps, authorization metadata, discovery, and the reading of what a client declares |
+| The Jupyter MCP Server serving its long tools through the reactor Tasks Extension, with no task code of its own |
+| Policy applied by the Datalayer MCP server to the methods the extensions add |
+| agent-runtimes supporting every extension, as a client and as the host of MCP Apps, on the latest release of the MCP Apps SDK; the earlier server interface format retired |
 | The team's apps: members and presence, an approval, a chain with its stop |
 | Native agents and assistants connected directly to the MCP server with OAuth, with nothing installed beside them |
 | Enterprise-managed authorization |
 | The runner signed in to the MCP server with its machine key |
 | Agent to agent in team mode (`team_ask`, `team_send`), with its bounds: a person starts every chain, 3 hops, 8 turns, same account, run for the person who started it, stopped by anybody who writes in the session |
-| Session mode: the whole conversation given to each agent, ordered turns, the membership rule |
+| Session mode: the history held by the platform, messages and tool lines, read per member since its last turn, one shared summary when long, ordered turns, the first member answering a message that names nobody, the membership rule |
 | `input_required` on a task, naming who has to answer |
 | An agent hosted as a server outside the platform, registered by hand |
 | A conformance suite for the team tools that anybody can run |
@@ -71,6 +73,26 @@ terminal with the `agent` CLI.
 The last line is a debt against this repository's own rule: the
 orchestration extension has [a generated schema](./extension-v1.md#the-schema)
 and [a public conformance suite](./reference-agents.md).
+
+## The order it is built in
+
+Nothing earlier is kept beside the new: each step replaces what it
+supersedes.
+
+| # | Step | Where | Replaces |
+|---|---|---|---|
+| 1 | The MCP extensions as reactor Extensions: tasks (both shapes), events, skills, apps, authorization metadata, discovery, what a client declares | The reactor MCP server | |
+| 2 | The long tools served through the reactor Tasks Extension | The Jupyter MCP Server | Its own task code |
+| 3 | The contract: `mode`, the chain (root message, hop, asking agent), the bounds, the history of session mode and its summary bound | `agent-teams` | A session with no mode |
+| 4 | The team tools, their tasks and events, the guide in its three forms, the store, policy on the new methods, the card and `server/discover` written by the foundation | The Datalayer MCP server | The card and the discovery written by hand |
+| 5 | Scopes `teams:read` and `teams:message`, client credentials for machines | The identity service | |
+| 6 | `--mode`, the mode shown wherever a session is shown, a fork into the other mode | The CLI, the web application, the desktop application, VS Code | |
+| 7 | Team mode: agents the platform runs call the team tools, `team_ask` with its bounds, `team_stop` | agent-runtimes, the Datalayer MCP server | The platform calling its agents for a name in a message |
+| 8 | Session mode: the history on the platform, the shared summary, ordered turns | The Datalayer MCP server, agent-runtimes | A session that lives on the runtime of one agent |
+| 9 | Every extension as a client, and the host of MCP Apps with the team's apps | agent-runtimes | The earlier server interface format |
+| 10 | Native agents and assistants connected directly. The runner signed in to the MCP server | The CLI | The local bridge beside a native agent |
+| 11 | Enterprise-managed authorization | The identity service | |
+| 12 | The conformance suite, and the end-to-end run in both modes | `agent-teams` | |
 
 ## Known limits
 
@@ -99,6 +121,8 @@ and [a public conformance suite](./reference-agents.md).
 | 6 | What crosses accounts beside the text | The sender's name, the session's address and the account its agent is run as, in the provenance header |
 | 7 | Should a message start an always-on agent that is paused or waiting on its spend limit? | No. It is refused in a sentence |
 | 8 | How an agent hosted as a server outside the platform is registered, and what credential the platform holds for it | Open. One on AgentCore is called with an identity Datalayer issues, at the address its organization registered |
-| 9 | A turn has 10 minutes and a task an hour by default: which bounds a chain of 8 turns? | Open |
+| 9 | A turn has 10 minutes and a task an hour by default: which bounds a chain of 8 turns? | Both: each turn its 10 minutes, the chain its task's hour |
+| 10 | Is an agent team the same thing as a team run? | No. A team run is delegated work under a supervisor, on A2A (`delegate_task`). An agent team is a conversation of peers, on MCP (`team_ask`) |
+| 11 | Who answers a message that names nobody in session mode? | The session's first member, the agent it was created with |
 
 Read more on <https://datalayer.ai/research/agents/orchestration-protocols>.

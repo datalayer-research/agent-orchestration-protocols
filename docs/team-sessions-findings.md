@@ -88,6 +88,30 @@ anybody who writes in the session stops it.
 agent spend another's budget on its own initiative. Across accounts a
 person sends a message's text, and that is all.
 
+## The extensions belong to the foundation, the tools to the product
+
+**A protocol extension written in a product is written again in the next
+one.** Tasks, events, skills, apps and discovery are the same for any MCP
+server. So each is an Extension of the open-source reactor MCP server, a
+server turns one on by installing it, and the Datalayer MCP server
+contributes only what is its own: the team tools, their event types, the
+skill, the apps and the store.
+
+**Discovery is written from what is installed.** A card or a
+`server/discover` answer kept by hand drifts from what the server serves.
+The foundation writes both from the Extensions installed and what was
+contributed to them.
+
+**An extension is never a requirement.** Client support for the extensions
+differs from client to client and from release to release. The team tools
+work on the core protocol alone, and each extension improves a client that
+declares it.
+
+**An interface a server serves is an MCP App.** A team has things to show
+that text shows badly: who is present, a request to approve, a chain to
+stop. Served as MCP Apps, they appear in every client that hosts apps, the
+platform's own chat included, and the click is the person's act.
+
 ## Why two modes
 
 **Answering every message is expensive and often useless.** An agent given

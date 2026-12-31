@@ -18,8 +18,8 @@ runs. The code is in four open-source packages:
 
 | Package | Version the delegation pages describe | What it holds |
 |---|---|---|
-| [`agent-runtimes`](https://github.com/datalayer/agent-runtimes) | 1.14.28 | The runtime, the `agent` CLI, the orchestration adapters and their conformance scenarios |
-| [`agent-teams`](https://github.com/datalayer/agent-teams) | 1.1.14 | Team runs, the reference worker, and the contract of agent teams (the modes, the chain, the bounds) |
+| [`agent-runtimes`](https://github.com/datalayer/agent-runtimes) | 1.14.30 | The runtime, the `agent` CLI, the orchestration adapters and their conformance scenarios |
+| [`agent-teams`](https://github.com/datalayer/agent-teams) | 1.1.18 | Team runs, the reference worker, and the contract of agent teams (the modes, the chain, the bounds) |
 | [`datalayer-agent-shield`](https://github.com/datalayer/agent-shield) | 0.2.43 | Policy enforcement: rules, approvals, signed receipts |
 | [`fasta2a`](https://github.com/datalayer/fasta2a) | 2.1.5 | The A2A server: extensions negotiation, optional gRPC serving |
 
