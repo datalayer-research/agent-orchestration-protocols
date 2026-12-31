@@ -7,9 +7,34 @@
 Read more on https://datalayer.ai/research/agents/orchestration-protocols.
 
 The documents are in [`docs/`](./docs/index.md), starting from its index.
-Each page states what exists and what is known now.
 
-**Delegation: one agent hands work to others**
+Two subjects, and which protocol does what:
+
+| Subject | Protocol | Where |
+|---|---|---|
+| **Agent teams**: several people and several agents working together | **MCP**. Every agent of a team talks to one server, the Datalayer MCP server: its tools are the messages, MCP Tasks carry the long work, MCP's authorization says who an agent acts for | [Agent teams](./docs/team-sessions.md) |
+| **Delegation**: one agent hands work to workers hosted as servers | **A2A** (and ACP), with an optional orchestration extension | [The strategy](./docs/strategy.md) |
+
+A2A is used where an agent is a server that is called. For a team it is an
+option behind the MCP server, for an agent hosted as a server elsewhere,
+and no member of a team sees it.
+
+**Agent teams: people and several agents, on MCP**
+
+- [The design](./docs/team-sessions.md): team mode (separate agents, each
+  with its own session, that collaborate by messages) and session mode (one
+  shared session), the team tools of the Datalayer MCP server, MCP Tasks,
+  how native agents (Claude Code, Codex, VS Code Copilot) connect and sign
+  in, agent to agent and its bounds, authors, presence, limits and policy.
+- [The reasons](./docs/team-sessions-findings.md): why MCP, what A2A cannot
+  say with people in the conversation, credentials, a message as a
+  prompt-injection channel, what a session may make a local agent do,
+  failure modes and speed.
+- [Status](./docs/team-sessions-status.md): what runs on the hosted
+  platform, what is to be implemented, the known limits and the open
+  questions.
+
+**Delegation: one agent hands work to others, on A2A**
 
 - [The strategy](./docs/strategy.md): why orchestration is modelled apart
   from any transport, why the proposal is an extension to A2A and not
@@ -38,20 +63,3 @@ Each page states what exists and what is known now.
   and which A2A version each side speaks.
 - [OASF and AGNTCY, evaluated](./docs/oasf-and-agntcy.md): a field-by-field
   mapping read from the schema. Not built.
-
-**Team Sessions: people and several agents in one session**
-
-- [The design](./docs/team-sessions.md): one session where people name
-  agents with `@`: a small A2A extension, a relay, a signed token per
-  mention, native agents (Claude Code, Codex, VS Code Copilot) attached
-  from a person's machine, and where policy is enforced.
-- [Findings](./docs/team-sessions-findings.md): where A2A fits and falls
-  short with people in the session, credentials, prompt injection, observed
-  behaviour and measured cost.
-- [Two modes](./docs/team-modes.md): the target design. Team mode
-  (separate agents that collaborate by messages) and session mode (one
-  shared session), on one MCP server, with MCP Tasks and MCP's
-  authorization.
-- [Status](./docs/team-sessions-status.md): what works on the hosted
-  platform, what is implemented and not yet deployed, what is not built,
-  the known limits and the open questions.

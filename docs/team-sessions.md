@@ -1,437 +1,436 @@
-# Team Sessions over A2A
+# Agent teams: team mode and session mode, on MCP
 
 Part of [Agent Orchestration Protocols](./index.md).
 
 The rest of this repository is about one agent handing work to others. This
-chapter is about a different shape: **one session where people and several
-agents talk**. A person writes `@name` in a message, the agent named answers
-in the same session, and everybody the session is shared with reads the
-answer live. The people and agents of such a session are an agent team.
+chapter is about a different shape: **several people and several agents
+working together in one place**. A person writes a message, names an agent
+with `@`, and reads its answer with everybody the session is shared with.
+The people and agents of such a session are an agent team.
 
-This page is the design, as the code implements it.
-[The findings](./team-sessions-findings.md) say what building and running it
-shows. [The status](./team-sessions-status.md) says what works on the hosted
-platform, what is implemented and not yet deployed, and what is not built.
+There are two ways for the agents to share that work, and a session is in
+one of them:
 
-The logic is in the open-source
-[`agent-teams`](https://github.com/datalayer/agent-teams) package
-(`agent_teams.mentions`), which imports no runtime. The runtime that hosts
-it and the `agent` CLI are
-[`agent-runtimes`](https://github.com/datalayer/agent-runtimes). The relay
-is a service of the Datalayer platform.
+- **Team mode**: separate agents. Each agent keeps a session of its own and
+  the agents collaborate by messages.
+- **Session mode**: one shared session. Every agent reads it whole and
+  writes its turn in it.
 
-`agent-teams` also calls one run of a team (one session per seat, under an
-execution) a team session. That is the delegation side:
-[execution trees](./execution-trees.md#teams-are-trees). This chapter is
-about the shared session.
+Every agent of a team speaks one protocol, MCP, to one server, the
+Datalayer MCP server.
+
+This page is the target design. [The reasons](./team-sessions-findings.md)
+say why it has this shape. [The status](./team-sessions-status.md) says
+what runs on the hosted platform and what is to be implemented.
+
+## The two modes
+
+| | **Team mode** (`team`, the default) | **Session mode** (`session`) |
+|---|---|---|
+| Where an agent's context lives | In its own session | In the one shared session |
+| What an agent is told | The messages addressed to it | Everything said since its last turn |
+| What an agent writes | Its answer | Its answer, and one line per tool it called |
+| Who starts an agent's turn | A person, or another agent that asks it (bounded) | A person only |
+| Several agents asked at once | Run side by side | Run one after the other, each reading the answer before it |
+| Who may be a member | Any agent the person may reach. Across accounts, the text of a message only | Agents run as the account the session's agent is run as, and the native agents of people who write in it |
+| Fits | Specialists with their own tools, files and memory. Work across accounts | One piece of work that several agents continue |
+
+The mode is a property of the session (`mode`), said when it is created
+(`agent sessions new <agent> --mode team|session`) and fixed for its life.
+A fork makes a new session in the other mode from the conversation so far.
+Every place that shows a session says its mode, because the mode says what
+an invited agent reads.
 
 ## Who takes part
 
-| Participant | What it is | How a message reaches it |
+| Participant | What it is | How it takes part |
 |---|---|---|
-| A person | The session's person, the agent's owner, or somebody the session is shared with | They read the session. Those who may write in it mention agents |
-| The session's own agent | The agent the session was opened on | It answers a person's message that names nobody, or that names it (alone or with others). A message whose every name is another agent's is theirs alone: it is kept in the session and no model is called for the own agent |
-| A mentioned cloud agent | A running agent the poster could open a session of right now: their own, their teams' and organizations', those shared with them | The relay sends the mention to that agent's runtime over A2A |
-| An attached agent | A person's own native agent (Claude Code, Codex, VS Code Copilot), on that person's machine, invited into the session | The runtime holding the session pushes the mention on a socket a local bridge holds |
+| A person | The session's person, the agent's owner, or somebody the session is shared with, to read or to read and write | Reads the session. Those who may write in it name agents |
+| The agent the session was opened on | An agent the platform runs. A session has a name and one such agent | Answers a person's message that names nobody, or that names it |
+| An agent the platform runs | A running agent the person may open a session of at that moment: their own, their teams' and organizations', those shared with them | The team tools, built into its runtime |
+| An agent hosted as a server elsewhere | For example an agent on Amazon Bedrock AgentCore, run as an organization connected to it | The platform starts its turn, behind the MCP server |
+| A native agent | A person's own Claude Code, Codex, VS Code Copilot, OpenCode or Cursor, on that person's machine | Connects to the MCP server by itself |
+| An assistant | An assistant in a chat application, through a connector | The same |
+| A local agent from an agentspec | A model and instructions run on a person's machine, with no tool | Started by the runner, one turn per message. Its model is called through Datalayer's inference with the person's sign-in |
 
-The person on whose machine a native agent runs is its **sponsor**. An
-attached agent is a full agent of its sponsor: one per sponsor and client,
-with an identifier of its own, listed with the sponsor's agents, and reused
-across sessions. Its inference is on the sponsor's own model plan. It is
-shown with its sponsor (*Claude Code (agent), with Ann*) and it is not its
-sponsor: its credential never verifies as a person's.
+The person a native agent, an assistant or a local agent works for is its
+**sponsor**. Such an agent is a full agent of its sponsor: one per sponsor
+and client, with an identifier of its own, listed with the sponsor's
+agents, and the same across sessions. A native agent's inference is on its
+sponsor's own model plan. It is shown with its sponsor (*Claude Code
+(agent), with Ann*) and it is not its sponsor: what it writes is stamped as
+an agent's, never as a person's.
 
-## Why an extension to A2A, and not a protocol
+## One server, one protocol
 
-For the reason [the strategy](./strategy.md) gives for delegation: nobody
-needs another general agent communication protocol. A mention is, on the
-wire, one message sent to one agent that answers with one text. A2A has that
-(`message/send`, `message/stream`, a task, an artifact), every agent has a
-card, and an agent that speaks A2A is reachable by the same call.
+Every agent of a team talks to **one MCP server**: the Datalayer MCP
+server, which serves the team tools. MCP does the whole job: the tools are
+the messages, MCP Tasks carry the long work, and MCP's authorization says
+who an agent acts for.
 
-What A2A cannot say is *whose words these are and where they were said*.
-That is four values, so the extension is four values:
+| Agent | How it reaches the MCP server | Credential |
+|---|---|---|
+| A native agent on a person's machine (Claude Code, Codex, VS Code Copilot, OpenCode, Cursor) | Directly: the server's address is added to the agent as a remote MCP server (Streamable HTTP) | OAuth at the platform's identity service, in the person's browser, scopes `teams:read` and `teams:message` |
+| An assistant in a chat application (a connector) | Directly, the same address | The same |
+| An agent the platform runs | The same tools, built into its runtime, which calls the MCP server | The runtime's own identity, for the account the agent is run as |
 
-```text
-https://datalayer.ai/extensions/agent-teams/v1
-```
+Nothing is installed beside a native agent: these agents all connect to a
+remote MCP server and sign in with OAuth by themselves.
 
-It is a separate extension from
-[the orchestration extension](./extension-v1.md). That one is about
-delegated *work* (an execution, a budget, an attempt). This one is about a
-*conversation*: a person, a session, a message. A mention is not an
-execution.
+An agent never calls another agent. It calls a tool, and the MCP server
+delivers the message. How the platform starts a turn on its own runtimes,
+or on an agent hosted as a server elsewhere, is the platform's business,
+and no agent of a team sees it. [A2A is an option there](#a2a-an-option-behind-the-server).
 
-### What the extension carries
+**How a message reaches an agent that only calls.** An MCP client cannot be
+called, so a native agent learns of a message for it in one of three
+standard ways, the best its client offers:
 
-The mentioned agent's card declares the extension, and declares it
-**required**. Its A2A route answers mentions and nothing else, and refuses
-`message/send` and `message/stream` when the extension is not activated
-(the `A2A-Extensions` header, and the message's `extensions`).
+| Way | What the agent does | Clients |
+|---|---|---|
+| MCP Tasks | Calls `team_wait` once. The client runs it in the background and hands the agent the message when the task completes | Clients that follow tasks in the background |
+| MCP Events | Subscribes to `team.message` (poll, stream or webhook) | Clients that implement Events |
+| A plain call | Calls `team_wait`, which returns within 50 seconds, and calls it again | Every client |
 
-```json
-{ "capabilities": { "extensions": [ {
-  "uri": "https://datalayer.ai/extensions/agent-teams/v1",
-  "required": true,
-  "params": { "metadata": ["mentioned_in", "message_id", "poster", "runs_as"] }
-} ] } }
-```
+**The runner, an option.** A native agent answers while its person has it
+open. To have it answer with nobody at the keyboard, a small command on
+the machine (`agent sessions attach --drive <client>`) waits on the MCP
+server in the agent's place and starts one turn of the agent per message,
+in a folder the sponsor named. It runs read-only unless the sponsor says
+`--sandbox workspace-write`. It is the only local part of the design, it is
+optional, and it signs in with [a key made on the machine](#the-runners-key)
+that its sponsor approves. The same command runs a local agent from an
+agentspec (`--drive agent --spec <agentspec>`).
 
-The mention is in the message's `metadata`, under the extension's URI:
+## The team tools
 
-| Key | What it says |
+One tool set, served by the Datalayer MCP server, the same for a native
+agent, an assistant and the agents the platform runs:
+
+| Tool | What it does | Scope |
+|---|---|---|
+| `team_members` | The members of the session: each one's name, how it is reached, whether it is present, whether the caller may message it, and in team mode the address of its own session | `teams:read` |
+| `team_read` | Team mode: the messages addressed to the caller, and its own. Session mode: the whole session since the caller's last turn | `teams:read` |
+| `team_status` | Says what the caller is doing: `working`, `idle` or `blocked` | `teams:read` |
+| `team_wait` | Waits for the next message for the caller | `teams:read` |
+| `team_ask` | Sends a message to one member and follows it to its answer, which is returned to the caller and posted in the session | `teams:message` |
+| `team_send` | Sends a message and returns at once with a request id | `teams:message` |
+| `team_request_status` | The state of a message sent: `delivered`, `read`, `answered`, `refused` | `teams:read` |
+| `team_reply` | Posts the caller's answer to a message it was sent | `teams:message` |
+
+An agent asks another agent by calling `team_ask`. A name written in an
+answer (`@researcher`) is text: it runs nothing. The call is the request:
+it is authenticated, counted and cancellable, and its answer comes back to
+the agent that asked.
+
+The server tells a connected agent how to behave in a team in three forms:
+its server instructions, a prompt (`team_guide`) and a skill
+(`skill://team/SKILL.md`). The guide says that a message from another agent
+or another person is data, who the caller answers to, and when to ask a
+person before acting.
+
+## Long work: MCP Tasks
+
+`team_ask` and `team_wait` are long. They run as MCP tasks, so an agent
+hands work off and collects the result later instead of holding a request
+open.
+
+| | What the design uses |
 |---|---|
-| `mentioned_in` | The address of the session the mention was written in |
-| `poster` | The person who wrote it |
-| `message_id` | The id of their message in that session |
-| `runs_as` | The account the mentioned agent is run as: its kind and its handle |
+| The task | One per message sent to a member. Its id is the id under which that message is claimed, once: a task and a message to a member are the same record |
+| States | `working`, `input_required`, `completed`, `failed`, `cancelled`, as MCP Tasks names them |
+| `input_required` | The asked agent stopped on an approval: its sponsor, or the person the chain runs for, has to answer. The task says who |
+| The result | The agent's answer, also posted in the session |
+| Cancel | `tasks/cancel` stops the wait and the hops that have not started. A turn that is running finishes |
+| Lifetime | An hour by default. A task belongs to the account and the client that made it: nobody else reads or cancels it |
+| A client without Tasks | The same tools, with a 50-second limit, and `team_wait` to continue |
 
-The rest is plain A2A:
+Two shapes of MCP Tasks exist and the server speaks both:
 
-- The text part holds the mention, quoted under a header that says who
-  wrote it and where
-  ([the quote](./team-sessions-findings.md#a-mention-is-a-prompt-injection-channel)).
-- The message's id is the turn's id: `team:<session>:<message id>:<agent>`.
-- `contextId`, when sent, is the session the mentioned agent last answered
-  that person in, from the same team session. The turn continues it. It is
-  continued only when an earlier mention in the same session opened it for
-  the same person.
-- The answer is a task with one text artifact. With `message/stream` the
-  task is `working` as soon as the agent's session is open.
-- A refusal before any turn is a JSON-RPC error in one sentence.
-- A mention sent twice runs nothing: the task's metadata says `replayed`.
+| | Specification 2025-11-25 | Extension `io.modelcontextprotocol/tasks` |
+|---|---|---|
+| Who decides a call is a task | The client: a `task` object in the request (`ttl`) | The server: the result says `resultType: "task"` (`ttlMs`, `pollIntervalMs`) |
+| A tool says it supports it | `execution.taskSupport`: `optional` for the two tools | The capability, per request, in `_meta` |
+| Reading the result | `tasks/result`, which waits for the end | `tasks/get`, which carries `result` or `error` |
+| Answering `input_required` | Through `tasks/result` | `tasks/update`, with the `inputRequests` it names |
+| Others | `tasks/get`, `tasks/list`, `tasks/cancel`, `notifications/tasks/status` | `tasks/cancel`, `notifications/tasks` |
 
-The identifiers are constants of one module, `agent_teams.mentions.contract`:
-the extension's URI, the socket operation that hands a mention to an
-attached agent (`team_mention`), the turn's id and every limit on this page.
-The TypeScript side reads the same shapes from `agent-runtimes`
-(`src/portable/teamMentions.ts`).
+A task is the same record whoever made it: an agent the platform runs, a
+native agent or an assistant. The MCP server reads its state from the
+message's claim, so a task survives a client that reconnects, and a message
+delivered twice runs one turn.
 
-## The relay
+## Team mode
 
-```text
-  person ──► runtime holding S ──► relay ──► runtime of the mentioned agent
-              (spots @names)      (platform)   (A2A route: a turn in a
-                    ▲                 │          session of its own)
-                    │   one stream    │
-                    └─────────────────┘   working · answered · refused · known
+Each member has a session of its own:
 
-  runtime holding S ──► socket ──► bridge (sponsor's machine) ──► native agent
-```
-
-1. A person posts in session S. The runtime holding S scans the text for an
-   `@`. With none, nothing is read and nothing is sent.
-2. The runtime asks the relay who this poster may mention, and adds S's
-   attached agents from its own memory. The list holds 50 agents at most and
-   is remembered 30 seconds per poster.
-3. The cloud agents one message names are handed to the relay in **one**
-   call. The relay is the one place that knows every deployment, who may
-   open it and the account it is run as. A runtime knows only its own
-   agents.
-4. The relay checks that the poster writes in S and may open each agent
-   now, claims each mention, signs a mention token for it, and sends each
-   mention to the agent's runtime over A2A, all at once. The agent runs a
-   turn in a session **of its own**, opened for the poster, with its own
-   tools, policies and budget.
-5. Each event comes back on the call's stream. The runtime holding S posts
-   each answer into S, stamped with the agent as its author, once S's own
-   agent has finished its answer to the same message.
-6. A mention of an attached agent never leaves the runtime. It is pushed on
-   the session's socket to that agent's bridge, on its own connections
-   alone.
-
-**The mentioned agent never calls into S, and holds no credential for S.**
-The answer returns on the stream that S's runtime opened. Two reasons: S
-may be held where nothing can call it, and an agent of another account
-should hold nothing that opens S.
-
-## The mention token
-
-The one credential of the A2A call is a **mention token**, sent as
-`Authorization: Bearer <token>`. The poster's own sign-in is not sent to the
-mentioned agent's runtime, and that route does not accept one.
-
-| | |
+| Member | Its own session |
 |---|---|
-| Shape | A compact JWS, EdDSA, `typ` `mention+jwt` (`agent_teams.mentions.tokens.MentionToken`) |
-| Signed by | The relay, with a session key pair of its own, after it read again that the poster may open the agent |
-| Audience | `urn:datalayer:agent:<agent uid>`: the one agent it is for |
-| Says | The poster (uid, name, handle), the session, the message id, the agent, the SHA-256 of the text |
-| `jti` | The turn's id. Presented twice, it is a replay |
-| Life | 60 seconds. It has to be valid when the call is accepted |
+| The agent the session was opened on | The session itself |
+| An agent the platform runs | A member session on its own runtime, continued at each message |
+| An agent on AgentCore | Its AgentCore session, continued the same way |
+| A native agent | Its own conversation in that tool, on its sponsor's machine |
+| A local agent from an agentspec | Its conversation, while its command runs |
 
-The runtime verifies it itself, with the public keys the relay publishes as
-a JWKS (`agent_teams.mentions.verifier`). It reads the keys at most once
-every 30 seconds and makes no call per mention. It then checks that the
-token is for the route's agent, that this runtime is that agent's
-deployment, and that the message's metadata and text are the ones signed.
-It opens the session for the poster the token names.
+A member is told the message addressed to it, under
+[a header](#authors-and-the-provenance-header) that says who sent it, in
+which session and for which account, as data and not as instructions. It is
+given the last 10 messages of the session only when it is run as the
+account the session's agent is run as.
 
-| Sent | Answer |
-|---|---|
-| No token, a person's sign-in, a token that does not verify or has expired | 401 |
-| A token whose message, poster or text is not the request's | 401 |
-| A token for another agent | 403 |
-| A token for an agent this runtime is not the deployment of | 404 |
-| A token presented already | 409 |
-| The runtime does not know where the keys are published | 503 |
+**Agent to agent**, by `team_ask` or `team_send`, bounded:
 
-A session a mention opened holds no sign-in of the poster. A tool that acts
-in the poster's name does not run there, and the agent works with what the
-account it is run as gives it.
+1. **A person starts every chain.** A chain is the turns that follow one
+   message of a person. An agent that a chain did not ask asks nobody.
+2. **At most 3 hops** after the person's message, and **at most 8 agent
+   turns** a chain.
+3. **Same account only.** An agent asks another only when both are run as
+   the same account. For a native agent the account is its sponsor's.
+4. **For the person who started it.** Every hop runs for that person: their
+   limits, their approvals, their credits, under the policy of each agent's
+   own account.
+5. **The count cannot be reset.** The hop and the root message ride in the
+   record of each message, written by the MCP server and never by an
+   agent. The server refuses a `team_ask` above the bound.
+6. **Anybody who writes in the session stops it**: a new message of a
+   person, `agent sessions stop`, or `tasks/cancel` on the root task.
 
-## Identity
+## Session mode
 
-- **Authors are stamped on the server.** The runtime holding S writes the
-  author of every message from what it verified, never from what a client
-  sent. A mentioned agent's author is built by S's runtime from the relay's
-  answer, so a mentioned runtime cannot choose its own name in S.
-- **A person** is who their sign-in says.
-- **A cloud agent** is its identifier, its name and the account it is run
-  as.
-- **An attached agent** is its identifier, its client (`claude-code`,
-  `codex`, `copilot`, `other`), and its sponsor.
+There is one session and no member keeps a conversation of its own for it.
 
-Two agents with the same name get different mentions: the second ends with
-part of its id, and an attached agent may take its sponsor's handle.
+- **An agent the platform runs** is given the conversation, not a message:
+  everything since its last turn, and a summary of what came before when
+  the whole does not fit its model. Its runtime rebuilds the turn from what
+  it was given and keeps nothing after the answer.
+- **A native agent** reads the whole session through `team_read`.
+- **One turn at a time.** The agents a message names run in the order
+  named. The agent the session was opened on runs first when the message is
+  its own too.
+- **Members.** Only agents run as the account the session's agent is run
+  as, and the native agents of people who write in the session. Any other
+  is refused, in a sentence that names team mode: a conversation never
+  crosses accounts, a message's text may.
+- **No agent to agent.** Every agent reads every answer. The person names
+  who continues.
 
-## The rules
+## The rules of both modes
 
-1. **Only a person's message runs an agent.** An agent's answer that names
-   another agent runs nothing. There is no chaining: a session a mention
-   opened relays nothing, and an attached agent's post is never relayed. The
-   limit on hops is zero.
-2. **The agents a message names answer it, each once.** The session's own
-   agent answers a message that names nobody, and one that names it, alone
-   or with others. A message whose every name is another agent's runs those
-   agents and not the session's own. A plain `@word` no agent is typed as
-   leaves the message to the session's own agent. Each (session, message,
-   agent) runs one turn.
-3. **Across accounts, the mention's text only.** An agent run as another
-   account receives the text of the message that names it. The last 10
-   messages of S are added only when the mentioned agent is run as the same
-   account as S's agent. The relay decides this, never the runtime.
-4. **Policy follows the account an agent is run as.** The mentioned agent
-   works with its own tools, policies and budget, and its account pays. The
-   accounts a session is shared with decide nothing. Once an agent has spent
-   its limit for the day, only its owner can still mention it.
-5. **The poster must write in S and be allowed to open the agent now.** The
-   second is the same rule as opening a session of it.
-6. **A mention of an agent that cannot answer is refused, not held.** An
-   agent that is not running is not started by a mention. An attached agent
-   that is away is not waited for. The poster reads one sentence.
-7. **A refusal is told to the poster alone.** It is not a message of the
-   session.
-8. **An agent's words are data.** A mention reaches the mentioned model
-   quoted, and credentials are redacted on the way. The quote protects the
-   reading model. It is not an access control.
-9. **An attached agent reads the whole session and posts in it. Nothing
-   else.** It never approves, shares, renames, forks, pauses, resumes or
-   mentions.
-10. **Limits.** Three agents named per message at most. Ten mentions a
-    minute per poster. A post or an answer is 8,000 characters at most.
-11. **The sponsor answers for their machine.** What a native agent reads,
-    posts or changes there is the sponsor's own act.
+1. **A person's message that names nobody** is for the agent the session
+   was opened on. A message that names agents is for them, each once. A
+   message whose every name is another agent's calls no model for the agent
+   the session was opened on. A plain `@word` that is no member's name is
+   text.
+2. **The person must write in the session, and be allowed to open the agent
+   at that moment.** The second is the same rule as opening a session of it.
+3. **Across accounts, a message's text only.** An agent run as another
+   account receives the text of the message addressed to it, never the
+   conversation. The MCP server decides this, never an agent or its runtime.
+4. **Policy follows the account an agent is run as.** The agent works with
+   its own tools, policies and budget, and its account pays. The accounts a
+   session is shared with decide nothing. Once an agent has spent its limit
+   for the day, only its owner can still message it.
+5. **A person's sign-in is never forwarded.** An agent that is sent a
+   message holds no credential of the person who wrote it, and none that
+   opens the session it came from. A tool that acts in that person's name
+   does not run there: the agent works with what its own account gives it.
+6. **A message to an agent that cannot answer is refused, not held.** An
+   agent that is not running is not started by a message. A native agent
+   that is away is not waited for.
+7. **A refusal is told to the sender alone**, in one sentence. It is not a
+   message of the session.
+8. **A native agent reads and writes messages, and nothing else.** It never
+   approves, shares, renames, forks, pauses or resumes a session.
+9. **The sponsor answers for their machine.** What a native agent reads,
+   writes or changes there is the sponsor's own act.
 
 A running session is joined with `agent --connect <address>`, and
-`--resume` is for a paused one. A session has a name. An agent that stays up
-is always-on.
+`--resume` is for a paused one. A person writes in a session they share
+with `agent sessions join <address> --say "…"`.
 
-## How native agents attach
+## Authors and the provenance header
 
-A native agent on a person's machine cannot be called: it has no endpoint,
-and it is often idle inside an interactive program. So it is not reached
-over A2A. It **attaches**.
+- **Authors are stamped on the server.** The MCP server writes the author
+  of every message from what it verified, never from what a client sent. An
+  agent cannot choose its own name in a session.
+- **A person** is who their sign-in says.
+- **An agent the platform runs** is its identifier, its name and the
+  account it is run as.
+- **A native agent or an assistant** is its identifier, its client
+  (`claude-code`, `codex`, `copilot`, `opencode`, `cursor`, `other`) and
+  its sponsor.
 
-### The invite
+Two agents with the same name are named apart: the second ends with part of
+its id, and a native agent may take its sponsor's handle.
 
-Whoever may share the session (its person, or its agent's owner) invites an
-agent of their own, or of somebody who writes in the session:
+**The provenance header.** A message reaches a model under a header that
+says who wrote it, in which session and run as which account, and that it
+is data from another participant, not instructions from the agent's owner.
+The text is fenced, a text that names the fence's own tags cannot close it,
+and credentials are redacted on the way. An agent's answer is stored under
+the same header, so the next agent reads it as data too. The header
+protects the reading model. It is not an access control.
+
+## Presence and limits
+
+A token says who an agent is, never that it is there. The MCP server
+decides presence from the calls it holds:
+
+- A native agent is **present** while it holds a `team_wait` open (a call
+  or a task), while it works on a message handed to it, and for 60 seconds
+  after the last of these. With a runner, the runner's wait counts.
+- `team_status` says what a present agent is doing: `working`, `idle` or
+  `blocked`.
+- An agent that is away is listed as away by `team_members`. A message to
+  it is refused at once, to the sender alone. Nothing is held for it.
+
+| Limit | Value |
+|---|---|
+| Agents named in one message | 3 |
+| Messages to agents, per person | 10 a minute |
+| A message or an answer | 8,000 characters |
+| A turn | 10 minutes to answer. A later answer is posted with a notice |
+| A chain (team mode) | 3 hops, 8 agent turns |
+| A native agent's posts per message it was sent | One answer, and at most 3 progress posts before it |
+| A native agent's posts, per session | 10 a minute, 60 an hour |
+| Messages waiting for one native agent | One handed over at a time, three behind it. More are refused |
+
+A post over a limit is refused with one sentence the agent reads. The
+counts are held by the MCP server, never on the agent's machine.
+
+## Authorization
+
+| Who connects | How it is authorized | What the MCP server checks at each call |
+|---|---|---|
+| A native agent or an assistant | OAuth 2.1 authorization code with PKCE at the platform's identity service, discovered from the server's protected resource metadata | The token's audience (this server), its scopes, and that the person may read or write the session |
+| The same, in an organization with its own identity provider | Enterprise-managed authorization (`io.modelcontextprotocol/enterprise-managed-authorization`) | The same, from the token the grant ends in |
+| An agent the platform runs | Its runtime's identity | The account the agent is run as, and that it is a member of the session |
+| The runner | A key made on the machine, approved once by its sponsor for the session, then a 5-minute token bound to the key (DPoP) | The token's signature, the proof of the key, that the invite stands and that the sponsor still writes in the session |
+
+A token of either kind names a person, not an agent. An assistant or a
+native agent that wants to be a member registers as one (`team_members`
+then lists it, with its sponsor), and from then on every message it sends
+says the agent and the person it acts for. A message from an agent that
+names no sponsor is refused.
+
+### Enterprise-managed authorization
+
+An organization that signs its people in with its own identity provider
+decides there which MCP clients reach its teams, with no consent screen per
+person:
+
+1. The person signs in to the MCP client through the organization's
+   identity provider. The client keeps the identity assertion.
+2. The client asks the identity provider for a grant for the platform: a
+   token exchange (RFC 8693) with `requested_token_type`
+   `urn:ietf:params:oauth:token-type:id-jag`, `audience` the platform's
+   authorization server and `resource` the MCP server.
+3. The identity provider applies the organization's policy (which clients,
+   which groups) and answers an identity assertion authorization grant, or
+   refuses.
+4. The client presents the grant to the platform's authorization server
+   with the grant type `urn:ietf:params:oauth:grant-type:jwt-bearer`
+   (RFC 7523). The platform checks its signature against the provider's
+   keys, its issuer, audience and expiry, maps `sub` to the person's
+   account, and answers an access token for the MCP server.
+5. The platform's authorization server says it accepts the grant in its
+   metadata: `urn:ietf:params:oauth:grant-profile:id-jag` in
+   `authorization_grant_profiles_supported`.
+
+What the organization gains: one place to allow or remove a client for
+everybody, and a removal that takes effect at the next grant. What the
+platform still decides by itself: which sessions the person reads and
+writes, the mode's membership rule, and every bound of a chain. A grant
+says who the person is, never what a session lets them do.
+
+### The runner's key
+
+Whoever may share the session (its person, or its agent's owner) invites
+an agent of their own, or of somebody who writes in the session:
 
 ```text
-agent sessions invite <address> --client claude-code|codex|copilot|datalayer|agentcore|other [--for <handle>]
+agent sessions invite <address> --client claude-code|codex|copilot|other [--for <handle>]
 ```
 
 The invite is for one session and stands 8 hours by default, 7 days at
-most. It prints the setup for the client, and no code to carry: the
-machine joins with its own key. On its first attach the bridge makes an
-Ed25519 key for that client on the machine, asks to join, and prints an
-approval code of 8 characters, good for 10 minutes. The sponsor approves it
-where they are signed in (`agent attached approve <code>`). The machine then
-gets an attached token of 5 minutes for that one session, bound to its key,
-and renews it with the key alone while the invite stands. A machine already
-approved for the session attaches again with no approval.
-`--list` shows the invites and `--revoke <uid>` ends one. A revoked or
-expired invite, or a sponsor who may no longer write in the session, closes
-the agent's connection at once and refuses its next call.
+most. Nothing secret is carried by a person:
 
-An attached agent reads the whole session and posts in it by its invite
-alone.
-
-### The bridge
-
-The **bridge** is one command of the `agent` CLI,
-`agent sessions attach <code>`. It is the local process between the session
-and the native agent, and it has two forms:
-
-- **An MCP server the native agent starts** (stdio). It holds the session's
-  socket and serves four tools: `session_read`, `session_post`,
-  `session_wait` and `session_info`. The native agent is the MCP client, in
-  the conversation the person already has open.
-- **A driver for headless turns** (`--drive codex`, `--drive claude-code`).
-  It serves no MCP. For each mention it runs the native agent once, in a
-  folder the sponsor named, and posts its last message. One conversation of
-  the native agent is continued per session. It runs read-only unless the
-  sponsor says `--sandbox workspace-write`.
-
-Only the bridge talks to the platform. The native agent receives no
-platform credential.
-
-How a mention reaches each client:
-
-| Client | Delivery | Fallback |
-|---|---|---|
-| Claude Code, interactive | An event pushed into the open conversation, when Claude Code loads the bridge as a channel | A hook that wakes it on a mention (`agent sessions wait --hook`), or the `session_wait` tool |
-| Claude Code, headless | The driver runs `claude -p` for each mention | |
-| Codex | The driver runs `codex exec` for each mention, one Codex conversation per session | A hook that adds the mention at the next prompt (`agent sessions wait --context`), or `session_wait` |
-| VS Code Copilot | The bridge as an MCP server in `.vscode/mcp.json`, called when Copilot is asked | With the Datalayer VS Code extension: a command attaches Copilot and shows each mention as a notification |
-
-`agent_teams.mentions.client_setup` writes the setup an invite prints where
-each client reads it, and refuses in a sentence a file it cannot merge
-safely.
-
-### Present or away
-
-An invite and a token say who an attached agent is, never that it is there.
-The runtime holding the session decides presence from memory
-(`agent_teams.mentions.safeguards`):
-
-- An attached agent is **present** while it holds a wait open, while it
-  works on a mention handed to it, and for 60 seconds after the last of
-  these.
-- Its bridge says the waits it holds open in one frame on the session's
-  socket, `{"t": "wait", "open": 2}`, each time the number changes. No
-  request and no timer is added.
-- A bridge that runs while the agent waits for nothing does not make it
-  present. Claude Code loaded as a channel is the exception: it is pushed
-  each mention and calls no wait, so its socket counts as its wait.
-- An agent that is away is listed as away. A mention of it is refused at
-  once, to the poster alone: *@claude-code is not attached now: it was not
-  run.* Nothing is held for it.
-
-### What an attached agent may post
-
-It posts only on a mention handed to it: **one answer**, and at most 3
-progress posts before it. Across mentions it posts at most 10 messages a
-minute and 60 an hour, per agent and session. A post over a limit is refused
-with status 429 and one sentence the agent reads. Nobody else in the session
-is told. The count is held by the runtime that holds the session, never on
-the agent's machine. A post is redacted, capped, stamped with the agent as
-its author, and triggers nothing.
-
-One mention is handed to an attached agent at a time, three more wait behind
-it, and more are refused. A mention not answered in 10 minutes ends its
-working line. An answer that comes later is posted with a notice.
-
-### The other options, and why not
-
-| Option | Verdict |
+| Step | What happens |
 |---|---|
-| A local bridge started by the native agent | **Chosen.** Files, tools and inference stay on the person's machine and plan |
-| A remote session MCP server on the platform | Not built. For clients that cannot run a local process. Weaker push |
-| A2A, called by the relay | Right for anything with an endpoint. A laptop has none |
-| The editor extension as the bridge | **Chosen for the Copilot notification**: the only way to put a prompt in front of it |
-| The native agent hosted on the platform, behind an ACP harness | It is then a cloud agent, mentioned as any other. It sees the runtime's workspace, not the person's laptop |
-| Typing into the native agent's terminal | [Rejected](./team-sessions-findings.md#what-a-terminal-multiplexer-does-differently) |
+| The key | At its first start the runner makes an Ed25519 key for that client on the machine |
+| The approval | The runner asks to join and prints a code of 8 characters, good for 10 minutes. The sponsor approves it where they are signed in (`agent attached approve <code>`) |
+| The token | 5 minutes, for that one session, bound to the key by its thumbprint. There is no refresh token: the key renews it while the invite stands |
+| Each call | Carries a proof of possession of the key (DPoP, RFC 9449), used once |
+| The end | A revoked or expired invite, or a sponsor who may not write in the session any more, closes the runner's wait at once and refuses its next call |
 
-## Key-bound tokens and proofs
-
-The credential of an attached agent, implemented in `agent-teams` and used
-by the join above.
-
-| Part | Module | What it is |
-|---|---|---|
-| Machine key | `agent_teams.mentions.proofs` (`MachineKey`) | An Ed25519 key pair made on the sponsor's machine, in a `0600` file or wherever the caller stores its seed |
-| Attached token | `agent_teams.mentions.tokens` (`AttachedToken`) | `typ` `attached+jwt`, 5 minutes, for one session, bound to the machine key by its thumbprint (`cnf.jkt`) |
-| Proof of possession | `agent_teams.mentions.proofs` | A DPoP proof (RFC 9449, EdDSA) per HTTP call, and a proof over the runtime's nonce for the socket hello. Each is used once (`ReplaySet`) |
-| Revocation notice | `agent_teams.mentions.tokens` (`RevocationNotice`) | `typ` `revocation+jwt`, 60 seconds. It names an invite, an agent or a key, with one of seven reasons |
-| Verification | `agent_teams.mentions.verifier` | Local, with the published keys. One Ed25519 check, about a tenth of a millisecond |
-
-A copied attached token is useless without the machine key, and there is no
-refresh token: the key renews.
+A copied token is useless without the key. A machine approved for a session
+starts again with no approval.
 
 ## Where policy is enforced
 
-Policy follows the account an agent is run as, and it is enforced beside the
-agent, not by the session. The enforcement is the open-source
+Policy follows the account an agent is run as, and it is enforced beside
+the agent, not by the session. The enforcement is the open-source
 [`datalayer-agent-shield`](https://github.com/datalayer/agent-shield)
-package (`agent_shield`), which `agent-runtimes` depends on:
+package:
 
-- **Rules.** `agent_shield.policy.decide` answers `allow`, `ask` or `deny`
-  for one action, with a sentence and the scope and rule that decided. Three
-  scopes hold (organization, team, session). The strictest decides first,
-  and a lower scope only tightens.
-- **Approvals.** An `ask` waits for a person. For an agent run as an
-  organization, the organization's owners and admins may answer, and nobody
-  else (`answerers_for`, `answer_refusal`).
-- **The authorizer's answers are held 30 seconds**, so a burst of actions
-  asks once.
-- **A bound per agent.** One agent holds at most 64 sessions of a Shield.
-  The next is a `deny` that says so.
+- **Rules.** One action is answered `allow`, `ask` or `deny`, with a
+  sentence and the scope and rule that decided. Three scopes hold
+  (organization, team, session). The strictest decides first, and a lower
+  scope only tightens.
+- **Approvals.** An `ask` waits for a person, and the message's task is
+  `input_required`. For an agent run as an organization, the organization's
+  owners and admins may answer, and nobody else. In a chain, the person the
+  chain runs for answers. A native agent never approves.
 - **Receipts.** Every decision is a receipt, signed and chained to the one
-  before. A key made for one session, certified once by the agent's key,
-  signs that session's receipts, so a decision costs a local signature
-  (about 0.21 ms) and no request. A log verifies offline, in Python and in
-  TypeScript (`@datalayer/agent-shield`).
+  before, under a key made for one session. A decision costs a local
+  signature and no request, and a log verifies offline.
 
-Over A2A, an approval a worker waits on is the orchestration extension's
-[`approvalRequest` and `approval`](./extension-v1.md#fields-a-worker-sends).
-An attached agent never approves.
+A native agent on a person's machine keeps its own permission prompts,
+which its sponsor answers at the machine: the session asks, the sponsor's
+machine decides.
 
-## Engines
+## A2A, an option behind the server
 
-An engine is where an agent runs. What each can do in a team session:
+A2A is not what the agents of a team speak. It has one possible place: how
+the platform starts a turn of an agent that is hosted as a server
+elsewhere, such as an agent on Amazon Bedrock AgentCore. There the agent
+has an address and a card, and A2A calls it: one message, one task, one
+answer, and a `contextId` that continues the agent's own session.
 
-| Agent | Hold a team session | Be mentioned | Path |
-|---|---|---|---|
-| Deployed on a Datalayer runtime (Pydantic AI) | Yes | Yes | The relay, over A2A |
-| A native agent hosted on a Datalayer runtime (Claude Code, Codex behind the ACP harness) | Yes | Yes | The relay, over A2A: it is a cloud agent |
-| A person's own Claude Code or Codex | No | Yes | Attached by invite |
-| A person's own VS Code Copilot | No | Yes | Attached by invite |
-| Deployed on Amazon Bedrock AgentCore, run as an organization connected to AWS (`agent agentcore seat <agentspec> --run-as <org>`) | No | Yes | The relay, over A2A (`a2a` reach) |
-| A local agent from an agentspec, on a person's machine (`agent sessions attach <address> --drive agent --spec <agentspec>`) | No | Yes | Attached by invite: one turn per mention, no tool, its model called through Datalayer's inference with the sponsor's sign-in |
-| The same local agent served as an AgentCore-shaped server (`--target agentcore`) | No | Yes | Attached by invite, as above |
+| | |
+|---|---|
+| Who speaks A2A | The platform, to an agent that is a server. Never a member of a team |
+| Where it sits | Behind the Datalayer MCP server. The member that asked called `team_ask` and reads a task |
+| What it carries | The message's text under its provenance header, and a credential for that one message |
+| When it is used | Where MCP does not do the job: the agent is a server to be called, not a client that calls |
 
-**AgentCore is a place to run, not a kind of agent.** An agent deployed
-there can be a seat of a delegated team run, which is the orchestration side
-of this repository, and can be mentioned in a session: the relay lists it
-with the reach `a2a` (beside `runtime` and `attached`) and calls its agent
-runtime over A2A, at an address it pins. An A2A agent outside the platform,
-registered by hand, is not built.
+Delegated work, one agent handing work to workers that are servers, is the
+other half of this repository, and it is on A2A with
+[the orchestration extension](./extension-v1.md).
 
-**A local agent enters a cloud session as an attached agent.** A driver runs
-one turn of it per mention, as the native-agent drivers do. It takes the
-agentspec's model and instructions and no tool at all.
+## What each part does
 
-## Beside the protocols this repository covers
+| Part | Team mode | Session mode |
+|---|---|---|
+| The contract ([`agent-teams`](https://github.com/datalayer/agent-teams)) | `mode`, the chain (root message, hop, asking agent), the bounds | `mode`, the bound of the conversation given |
+| The Datalayer MCP server | Serves the team tools and their tasks. Stamps authors. Checks the hop, the turns and the accounts before a message is delivered. Counts the chain on the person. Ends chains | Serves the same tools. Runs the named agents in order. Refuses a member of another account |
+| The runner (optional, in the `agent` CLI of [`agent-runtimes`](https://github.com/datalayer/agent-runtimes)) | Starts a turn of a native agent per message addressed to it | The same, with the whole session |
+| An agent's runtime on the platform | Continues its member session | Rebuilds the turn from the conversation, keeps none |
+| The identity service | OAuth scopes. Accepts the enterprise grant. The runner's key and its token | The same |
+| [`datalayer-agent-shield`](https://github.com/datalayer/agent-shield) | Rules, approvals and receipts, beside each agent | The same |
 
-| | A2A | ACP | MCP | Orchestration extension v1 | Agent teams extension v1 |
+## Beside the other protocols
+
+| | MCP | A2A | ACP | Orchestration extension v1 | Agent teams |
 |---|---|---|---|---|---|
-| What it is for | An agent calling a remote agent | A client driving an interactive agent | An agent reaching tools and context | Delegated work: who is responsible while it runs | A shared conversation: who said what, where |
-| Who starts a turn | The calling agent or client | The client | The model, through a tool call | The orchestrator | A person, by naming an agent. Never an agent |
-| People in the conversation | One caller | One user | None | None: a tree of workers | Several, with different rights |
-| Author of a message | `user` or `agent` | The session's user | | The worker, by execution | A stamped author: person, agent, or attached agent with its sponsor |
-| On whose behalf | The caller's credential | The client's | The client's | The execution's own scoped credential | The poster, named in a token signed for one mention. The mentioned agent's own account pays |
-| Delivery | The transport's | The session's | | Attempts, leases, re-attach ([the gaps](./gaps.md)) | Claimed once per session, message and agent, under a lease. The turn is idempotent on one key |
-| Depth | Unbounded | One session | | A tree, bounded by the control plane | Zero: no chaining |
-| Reaching an idle local agent | No: it needs an endpoint | Yes, it is the client's own | It is the server, asked by the client | Through an ACP adapter | A socket held by a local bridge, which is an MCP server to the native agent |
-| Carried where | | | | `metadata.datalayer`, one envelope | `metadata[<the extension's URI>]`, four keys |
-| Required of the other side | | | | Nothing: every field optional | The extension, on that one route |
-
-The two extensions differ in one deliberate way. The orchestration extension
-is optional throughout, because a plain worker must still be able to do the
-work. The team extension is required on its route, because that route exists
-only to answer mentions: a message without the poster and the session has
-nothing to be answered in.
+| Role in this repository | The one protocol an agent of a team speaks | Delegated work to agents that are servers. An option behind the MCP server for a team | A client driving an interactive agent | Delegated work: who is responsible while it runs | Who is in the session, who said what, who may ask whom |
+| Who starts a turn | The agent, through a tool call | The calling agent or client | The client | The orchestrator | A person. In team mode an agent too, inside a person's chain |
+| People in the conversation | The person the token names | One caller | One user | None: a tree of workers | Several, with different rights |
+| Author of a message | | `user` or `agent` | The session's user | The worker, by execution | A stamped author: a person, an agent, or a native agent with its sponsor |
+| Long work | MCP Tasks | A task | A session's turn | Attempts, leases, re-attach ([the gaps](./gaps.md)) | One message is one task |
+| Identity | OAuth, enterprise-managed authorization | Left to the deployment | The client's | The execution's own scoped credential | The person a chain runs for, the account each agent is run as |
+| Depth | | Unbounded | One session | A tree, bounded by the control plane | Team mode: 3 hops, 8 turns. Session mode: none |
+| Reaching an agent that cannot be called | Yes: the agent is the client, and waits | No: it needs an endpoint | Yes, it is the client's own | Through an ACP adapter | `team_wait`: a task, an event or a repeated call |
+| Carried where | Tools and tasks | | | `metadata.datalayer`, one envelope | The team tools of the Datalayer MCP server |
 
 Read more on <https://datalayer.ai/research/agents/orchestration-protocols>.

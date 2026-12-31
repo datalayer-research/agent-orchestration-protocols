@@ -99,3 +99,7 @@ In [`agent-teams`](https://github.com/datalayer/agent-teams), one run of a
 team owns one session per seat, opened at the seat's first task and held
 until the run ends. A seat is a model, a native agent behind a harness, or
 an A2A agent, including one deployed on Amazon Bedrock AgentCore.
+
+A team run is delegation: a supervisor hands tasks to seats, over A2A and
+ACP. People and agents working together in a session are
+[an agent team](./team-sessions.md), whose members speak MCP.

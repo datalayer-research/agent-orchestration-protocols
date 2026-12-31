@@ -1,117 +1,97 @@
-# Team Sessions: status
+# Agent teams: status
 
 Part of [Agent Orchestration Protocols](./index.md).
 
-What exists of [Team Sessions](./team-sessions.md), in four states:
+[Agent teams](./team-sessions.md) is a target design. This page says what
+of it a person can use, in two states:
 
-- **Works on the hosted platform**: released, deployed, and seen working in
-  an end-to-end run.
-- **Implemented, not yet deployed**: released in the packages, not rolled
-  out to the hosted platform.
-- **Implemented, not covered by the end-to-end run**: in the code with its
-  tests. Treat it as a mechanism believed right, not one seen working on the
-  hosted platform.
-- **Not built.** Do not rely on it.
+- **Runs on the hosted platform.** The behaviour is there for a person to
+  use. The note says how it is held: seen in an end-to-end run, or by unit
+  tests alone.
+- **To be implemented.** Do not rely on it.
 
-The versions: `agent-runtimes` 1.14.30, `agent-teams` 1.1.17,
-`datalayer-agent-shield` 0.2.43, `fasta2a` 2.1.5.
+The first table is behaviour as a person sees it. The team tools of the
+Datalayer MCP server, which the design carries that behaviour on, are in
+the second table.
 
-The end-to-end run: cloud agents on three harnesses (Pydantic AI, Claude
-Code, Codex), one person and two collaborators, native agents and a local
-agent from an agentspec attached from a person's machine, driven from a
+## Runs on the hosted platform
+
+The end-to-end run: agents the platform runs on three harnesses (Pydantic
+AI, Claude Code, Codex), one person and two collaborators, native agents
+and a local agent from an agentspec on a person's machine, driven from a
 terminal with the `agent` CLI.
 
-## Works on the hosted platform
-
-| Part |
-|---|
-| A session on a deployed, always-on agent, with a name, shared with people to read or to read and write |
-| A collaborator's post: `agent sessions join <address> --say "…"`, which prints the mentioned agents' answers and any refusal |
-| Pausing and resuming a session. `--connect` for a running session, `--resume` for a paused one |
-| A mention of a cloud agent on each of the three harnesses: handed to the relay, sent over A2A with a mention token, answered once, posted back under a stamped author |
-| Who answers: the session's own agent for a message that names nobody or that names it, alone or with others; the named agents alone for a message whose every name is another agent's |
-| No chaining: an agent's own post runs no agent, and an attached agent's post is not relayed |
-| A mention of an agent that is not running, or of an attached agent that is away: refused with a notice visible only to the poster |
-| Invites: made, listed, revoked. A native agent attached with its bridge (`agent sessions attach`), reading the whole session |
-| The join by machine key: an Ed25519 key per client on the machine, the sponsor's approval of an 8-character code, a 5-minute token bound to the key, renewed by the key alone. No code carried by hand |
-| A local agent from an agentspec attached to a session (`--drive agent --spec <agentspec>`, and `--target agentcore`): no tool, its model called through Datalayer's inference with the sponsor's sign-in |
-| An attached agent's post into a deployed agent's session |
-| A mention of an always-on agent that is not running: refused in a sentence, never a gateway's status |
-| Presence of an attached agent: present for 60 seconds after its last wait |
-| `--prompt` on a deployed agent's session: refused, naming `agent sessions join <address> --say "…"` |
-
-## Implemented, not yet deployed
-
-Nothing: what is released is rolled out.
-
-## Implemented, not covered by the end-to-end run
-
-| Part | Note |
+| Part | Held by |
 |---|---|
-| A mention across accounts: the text only, no context of the session | Untested end to end. Decided by the relay, held by unit tests |
-| The mention replayed with the same id (`replayed`, `known`), and the claim's lease | Unit tests |
-| The limit of mentions per poster, and the post limits of an attached agent | Unit tests |
-| A revocation made from the web closing an attached agent's connection | Not reachable from a terminal |
-| VS Code Copilot through the Datalayer VS Code extension: attach command, a notification per mention | In the extension. Copilot with the bridge in `.vscode/mcp.json` needs no extension |
-| The shared chat in the web application, the desktop application and VS Code: agent authors, the working line, the `@` menu, the invite dialog | The same components in the three |
-| An agent deployed on Amazon Bedrock AgentCore mentioned in a session (the contract's `a2a` reach, `agent agentcore seat`) | Unit tests. Not run end to end: it needs an organization connected to AWS |
-| An ended shared session staying readable by its collaborators | Deployed, not seen in the run |
-| Policy enforcement in `datalayer-agent-shield`: who answers an approval, the 30-second hold of the authorizer's answers, the bound per agent, receipts under a session key | Tested in that package, in Python and in TypeScript |
+| A session on a deployed, always-on agent, with a name, shared with people to read or to read and write | End-to-end run |
+| A collaborator's message: `agent sessions join <address> --say "…"`, which prints the named agents' answers and any refusal | End-to-end run |
+| Pausing and resuming a session. `--connect` for a running session, `--resume` for a paused one | End-to-end run |
+| A person names an agent the platform runs, on each of the three harnesses, and reads its answer in the session: answered once, under a stamped author | End-to-end run |
+| Who answers: the agent the session was opened on for a message that names nobody or that names it; the named agents alone for a message whose every name is another agent's | End-to-end run |
+| An agent's answer that names another agent runs nothing | End-to-end run |
+| A message to an agent that is not running, or to a native agent that is away: refused in a sentence, to the sender alone | End-to-end run |
+| A person's sign-in is not forwarded to the agent they name | End-to-end run |
+| Invites: made, listed, revoked | End-to-end run |
+| A native agent (Claude Code, Codex) joined to a session from its sponsor's machine with `agent sessions attach`: a key made on the machine, its sponsor's approval of an 8-character code, a 5-minute token bound to the key, renewed by the key alone | End-to-end run |
+| A local agent from an agentspec joined the same way (`--drive agent --spec <agentspec>`): no tool, its model called through Datalayer's inference with the sponsor's sign-in | End-to-end run |
+| A native agent's post in a session, and its presence: present for 60 seconds after its last wait | End-to-end run |
+| Across accounts, the text of the message only | Unit tests |
+| A message delivered twice runs one turn. The claim's lease | Unit tests |
+| The limit of messages per person, and the post limits of a native agent | Unit tests |
+| A revocation made from the web closing a native agent's connection | In the code. Not seen in the end-to-end run |
+| An agent on Amazon Bedrock AgentCore named in a session | Unit tests. It needs an organization connected to AWS |
+| VS Code Copilot joined through the Datalayer VS Code extension | In the extension, with its tests |
+| The shared chat in the web application, the desktop application and VS Code: agent authors, the working line, the `@` menu, the invite dialog | The same components in the three, with their tests |
+| Policy enforcement in `datalayer-agent-shield`: rules, who answers an approval, receipts under a session key | Tested in that package, in Python and in TypeScript |
 
-## Not built
+## To be implemented
 
 | Part |
 |---|
-| An A2A agent outside the platform, registered by hand, mentioned in a session |
-| [The two modes](./team-modes.md) of a session: team mode and session mode, and the `mode` property |
-| The team tools on the Datalayer MCP server (`team_members`, `team_ask`, `team_send`, `team_wait`, `team_read`, `team_reply`, `team_status`), with MCP Tasks |
-| An agent asking another agent (`team_ask`), bounded to 3 hops and 8 turns a person's message, same account |
-| An assistant with no local process connected to the MCP server with OAuth, and enterprise-managed authorization |
-| A heartbeat on the two long streams |
-| A replay that returns the answer already held |
-| The answer streamed as it is written |
-| A "blocked, waiting for its sponsor" state for an attached agent stopped on a permission prompt |
-| A setting by which an organization allows native agents in its sessions, per client |
-| A mention tracked as an orchestration execution |
-| A JSON Schema for the agent teams extension, and a conformance suite anybody can run |
+| The `mode` property of a session (`--mode team\|session`), fixed at creation, shown wherever a session is shown, and a fork into the other mode |
+| The team tools on the Datalayer MCP server: `team_members`, `team_read`, `team_status`, `team_wait`, `team_ask`, `team_send`, `team_request_status`, `team_reply`, with the scopes `teams:read` and `teams:message` |
+| The guide served to a connected agent: server instructions, the `team_guide` prompt, the skill |
+| MCP Tasks for `team_ask` and `team_wait`, in the two shapes, and `team.message` as an MCP Event |
+| Native agents and assistants connected directly to the MCP server with OAuth, with nothing installed beside them |
+| Enterprise-managed authorization |
+| The runner signed in to the MCP server with its machine key |
+| Agent to agent in team mode (`team_ask`, `team_send`), with its bounds: a person starts every chain, 3 hops, 8 turns, same account, run for the person who started it, stopped by anybody who writes in the session |
+| Session mode: the whole conversation given to each agent, ordered turns, the membership rule |
+| `input_required` on a task, naming who has to answer |
+| An agent hosted as a server outside the platform, registered by hand |
+| A conformance suite for the team tools that anybody can run |
 
-The last line is a debt against this repository's own rule. The
+The last line is a debt against this repository's own rule: the
 orchestration extension has [a generated schema](./extension-v1.md#the-schema)
-and [a public conformance suite](./reference-agents.md). The agent teams
-extension has neither: it is specified by one module
-(`agent_teams.mentions.contract`) and that module's tests.
+and [a public conformance suite](./reference-agents.md).
 
 ## Known limits
 
 - An answer of the Codex harness may start with a warning about model
   metadata.
-- A session opened by a mention (*Mentioned in …*) is not listed by the
-  sessions list.
 - Each call of the sessions CLI takes 4 to 5 seconds, about half of it
   imports before the first request.
-- When the stream to the session breaks after a mentioned agent answered,
-  the answer reaches nobody.
-- A mention of an always-on agent that is paused, or waiting on its spend
+- A message to an always-on agent that is paused, or waiting on its spend
   limit, does not start it.
 - A running always-on agent is not stopped when it passes its daily spend
   limit: the limit is read when it starts.
 - A machine with no invite that asks to join gets an approval code, and the
   owner's approval makes an invite of 8 hours.
-- A mentioned agent holds no sign-in of the poster, so a tool that acts in
-  the poster's name does not run there.
+- An agent that is sent a message holds no sign-in of the person who wrote
+  it, so a tool that acts in that person's name does not run there.
 
 ## Open questions
 
-| # | Question | Position the code takes |
+| # | Question | Position of the design |
 |---|---|---|
-| 1 | Should a mention be an execution of [the control plane](./durable-control-plane.md), with an attempt and a budget, or stay a message? | A message. An execution would give the lease, the retry and the audit, and would make a conversation depend on the durable engine |
-| 2 | Native agents in an organization's sessions: off unless an owner turns it on? | No setting. Whoever may share the session invites |
-| 3 | How long an attached token lives | 5 minutes, bound to the machine's key, renewed 60 seconds before its end |
-| 4 | Approve an attached agent once per machine, or once per session? | Once per machine and session: an invite is for one session, and a machine approved for it attaches again with no approval |
-| 5 | Unattended writes by a driven native agent | Off by default. The sponsor turns them on per run (`--sandbox workspace-write`) |
-| 6 | What crosses accounts beside the text | The poster's name, the session's address and the account its agent is run as, in the quote's header |
-| 7 | Should a mention start an always-on agent that is paused or waiting on its spend limit? | No. It is refused in a sentence |
-| 8 | How an outside A2A agent is registered, and what credential the relay holds for it | Open for an agent outside the platform. One on AgentCore is called with an identity Datalayer issues, at the address its organization registered |
-| 9 | Does the agent teams extension belong beside the orchestration extension, or inside it? | Beside it: a conversation is not an execution |
+| 1 | Should a message to an agent be an execution of [the control plane](./durable-control-plane.md), with an attempt and a budget? | No: a message, which is an MCP task. An execution would give the retry and the audit, and would make a conversation depend on the durable engine |
+| 2 | Native agents in an organization's sessions: off unless an owner turns it on? | Whoever may share the session invites. An organization with its own identity provider decides which clients connect, by enterprise-managed authorization |
+| 3 | How long the runner's token lives | 5 minutes, bound to the machine's key, renewed 60 seconds before its end |
+| 4 | Approve a runner once per machine, or once per session? | Once per machine and session |
+| 5 | Unattended writes by a native agent the runner starts | Off by default. The sponsor turns them on per run (`--sandbox workspace-write`) |
+| 6 | What crosses accounts beside the text | The sender's name, the session's address and the account its agent is run as, in the provenance header |
+| 7 | Should a message start an always-on agent that is paused or waiting on its spend limit? | No. It is refused in a sentence |
+| 8 | How an agent hosted as a server outside the platform is registered, and what credential the platform holds for it | Open. One on AgentCore is called with an identity Datalayer issues, at the address its organization registered |
+| 9 | A turn has 10 minutes and a task an hour by default: which bounds a chain of 8 turns? | Open |
 
 Read more on <https://datalayer.ai/research/agents/orchestration-protocols>.

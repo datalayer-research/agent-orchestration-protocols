@@ -24,7 +24,9 @@ the interactive one for IDEs and native agents, MCP the tool and context
 binding. The gap report is the evidence for the only thing we propose adding:
 [nine fields](./gaps.md) A2A cannot express about delegated work. Nobody
 needs another general agent communication protocol, and proposing one would
-have been the fastest way to be ignored.
+have been the fastest way to be ignored. Where the agents are clients that
+cannot be called, as the members of [an agent team](./team-sessions.md)
+are, MCP is the protocol they speak, and A2A stays behind the server.
 
 **3. The platform is authoritative, not the session.** A protocol session and
 a remote task are *projections* of a durable execution, never the source of

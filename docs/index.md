@@ -1,20 +1,25 @@
 # Agent Orchestration Protocols
 
-Two subjects, over the protocols agents already speak (A2A, ACP, MCP):
+Two subjects, over the protocols agents speak (MCP, A2A, ACP):
 
-- **Delegation.** One agent hands work to other agents. What A2A and ACP
-  cannot say about that work, and the optional extension that says it.
-- **Team Sessions.** People and several agents talk in one session, and a
-  person names an agent with `@`.
+| Subject | Protocol | What the pages say |
+|---|---|---|
+| **Agent teams.** Several people and several agents work together in a session | **MCP.** Every agent of a team talks to one server, the Datalayer MCP server: its tools are the messages, MCP Tasks carry the long work, MCP's authorization says who an agent acts for | [The target design](./team-sessions.md), its reasons and its status |
+| **Delegation.** One agent hands work to workers hosted as servers | **A2A** and ACP, with an optional extension | What A2A and ACP cannot say about that work, and the extension that says it |
 
-Every page is written from code that runs and from its tests, not from a
-reading of the specifications. Each page states what exists and what is
-known now. The code is in four open-source packages:
+A2A is used where an agent is a server that is called. For a team it is an
+option behind the MCP server, for an agent hosted as a server elsewhere,
+and no member of a team sees it.
 
-| Package | Version these pages describe | What it holds |
+The delegation pages are written from code that runs and from its tests,
+not from a reading of the specifications. The agent teams pages are a
+target design, and [their status](./team-sessions-status.md) says what
+runs. The code is in four open-source packages:
+
+| Package | Version the delegation pages describe | What it holds |
 |---|---|---|
 | [`agent-runtimes`](https://github.com/datalayer/agent-runtimes) | 1.14.28 | The runtime, the `agent` CLI, the orchestration adapters and their conformance scenarios |
-| [`agent-teams`](https://github.com/datalayer/agent-teams) | 1.1.14 | Team runs, the reference worker, and the team session logic (`agent_teams.mentions`) |
+| [`agent-teams`](https://github.com/datalayer/agent-teams) | 1.1.14 | Team runs, the reference worker, and the contract of agent teams (the modes, the chain, the bounds) |
 | [`datalayer-agent-shield`](https://github.com/datalayer/agent-shield) | 0.2.43 | Policy enforcement: rules, approvals, signed receipts |
 | [`fasta2a`](https://github.com/datalayer/fasta2a) | 2.1.5 | The A2A server: extensions negotiation, optional gRPC serving |
 
@@ -88,31 +93,26 @@ pointer and not where an endpoint goes, `modules` is the extension point
 for the endpoint and the capability vocabulary, and seven descriptor fields
 have no OASF home. Not built.
 
-## Team Sessions
+## Agent teams
 
-One session where people and several agents talk. A person names an agent
-with `@`, and the agent answers there for everybody to read.
+Several people and several agents work together in one session, in one of
+two modes. Every agent speaks MCP to the Datalayer MCP server.
 
-1. [The design](./team-sessions.md): a second, small A2A extension, the
-   relay, the signed token a mention is sent with, who each participant is,
-   the rules (text only across accounts, no chaining, policy follows the
-   account an agent is run as), how native agents (Claude Code, Codex, VS
-   Code Copilot) attach, presence and post limits, where policy is
-   enforced, what each engine can do, and a table beside A2A, ACP, MCP and
-   the orchestration extension.
-2. [Findings](./team-sessions-findings.md): where A2A fits a session with
-   people in it and where it falls short, why a person's sign-in is never
-   forwarded, a mention as a prompt-injection channel, what a session may
-   make a local agent do, failure modes, observed behaviour and measured
-   cost.
-3. [Two modes](./team-modes.md): the target design. Team mode (separate
-   agents, each with its own session, that collaborate by messages) and
-   session mode (one shared session). One MCP server serves the team
-   tools, native agents reach it through a local connector, long work
-   rides on MCP Tasks, and MCP's authorization says who an agent acts for.
-4. [Status](./team-sessions-status.md): what works on the hosted platform,
-   what is implemented and not yet deployed, what is not built, the known
-   limits and the open questions.
+1. [The design](./team-sessions.md): team mode (separate agents, each with
+   its own session, that collaborate by messages) and session mode (one
+   shared session every member reads whole, one turn at a time), who takes
+   part, the team tools, MCP Tasks, how native agents (Claude Code, Codex,
+   VS Code Copilot) and assistants connect and sign in, enterprise-managed
+   authorization, agent to agent and its bounds, stamped authors, presence
+   and limits, where policy is enforced, where A2A is an option, and a
+   table beside MCP, A2A, ACP and the orchestration extension.
+2. [The reasons](./team-sessions-findings.md): why the members of a team
+   are served by MCP, what A2A cannot say with people in the conversation,
+   why a person's sign-in is never forwarded, a message as a
+   prompt-injection channel, what a session may make a local agent do,
+   failure modes and speed.
+3. [Status](./team-sessions-status.md): what runs on the hosted platform,
+   what is to be implemented, the known limits and the open questions.
 
 ## Not written
 
