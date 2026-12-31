@@ -52,7 +52,7 @@ terminal with the `agent` CLI.
 | The team tools on the Datalayer MCP server: `team_join`, `team_leave`, `team_members`, `team_read`, `team_status`, `team_wait`, `team_ask`, `team_send`, `team_request_status`, `team_reply`, `team_stop`, with the scopes `teams:read` and `teams:message` |
 | The guide served to a connected agent: server instructions, the `team_guide` prompt, the skill |
 | The plain `team_wait` call, the base every client can use |
-| MCP Events: `team.message` and `team.member_status`, by poll, stream and webhook |
+| MCP Events: `team.message` and `team.member_status`, by poll |
 | MCP Tasks for `team_ask` and `team_wait`, in the two shapes |
 | OAuth client credentials for the agents the platform runs and for the runner |
 | The team's guide as an MCP skill, and the server's card |

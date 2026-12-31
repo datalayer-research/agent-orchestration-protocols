@@ -97,7 +97,7 @@ when the client declares it:
 | Way | What the agent does | Needs |
 |---|---|---|
 | A plain call, the base | Calls `team_wait`, which returns within 50 seconds, and calls it again | The core protocol: every client |
-| MCP Events | Follows the event `team.message`: `events/poll`, `events/stream` or `events/subscribe` (a signed webhook) | The Events extension, declared by the client |
+| MCP Events | Follows the event `team.message` with `events/poll`. The server is stateless and holds no stream per subscriber | The Events extension, declared by the client |
 | MCP Tasks | Calls `team_wait` once. The client follows the task and hands the agent the message when it completes | The Tasks extension, declared by the client |
 
 Nothing in a team depends on an extension: a client that declares none
@@ -127,7 +127,7 @@ sides, so each is an addition a client may not have, never a requirement.
 | Tasks (`io.modelcontextprotocol/tasks`) | Beta | `team_ask` and `team_wait` as long work that is followed and cancelled | The same tools with a 50-second limit, repeated |
 | Events (`io.modelcontextprotocol/events`) | Beta | `team.message`, `team.member_status`: a member is told without asking | `team_wait` |
 | Skills (`io.modelcontextprotocol/skills`) | Beta | The team's guide as a skill (`skills/list`, `skills/get`) | The server instructions and the `team_guide` prompt |
-| Server Cards | Beta | The server says what it is and how to sign in at a known address, before any connection | The address is given by hand |
+| Server Cards | Beta | The server says what it is and how to sign in, before any connection, at `<endpoint>/server-card` | The address is given by hand |
 | MCP Apps (`io.modelcontextprotocol/ui`) | Stable | [The team's apps](#where-each-part-is-built): the members, a pending approval and a chain in progress, shown as interactive cards in the client | Text |
 
 The server reads what a client declares in the two ways the protocol has:
@@ -194,7 +194,8 @@ Two shapes of MCP Tasks exist and the server speaks both:
 | A tool says it supports it | `execution.taskSupport`: `optional` for the two tools | The capability, per request, in `_meta` |
 | Reading the result | `tasks/result`, which waits for the end | `tasks/get`, which carries `result` or `error` |
 | Answering `input_required` | Through `tasks/result` | `tasks/update`, with the `inputRequests` it names |
-| Others | `tasks/get`, `tasks/list`, `tasks/cancel`, `notifications/tasks/status` | `tasks/cancel`, `notifications/tasks` |
+| Others | `tasks/get`, `tasks/list`, `tasks/cancel` | `tasks/cancel` |
+| Told of a change | The client asks: no notification is sent | The same |
 
 A task is the same record whoever made it: an agent the platform runs, a
 native agent or an assistant. The MCP server reads its state from the
