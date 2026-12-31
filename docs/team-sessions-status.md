@@ -53,7 +53,7 @@ terminal with the `agent` CLI.
 | The guide served to a connected agent: server instructions, the `team_guide` prompt, the skill |
 | The plain `team_wait` call, the base every client can use |
 | MCP Events: `team.message`, `team.member_status`, `team.wake` and `team.turn_ending`, by poll, with a cursor, a `truncated` answer for a gap, and never a member's own acts |
-| Events pushed to a client that takes them, in place of a poll: one stream an event type (`events/stream`), resumed from a cursor, a heartbeat every 30 seconds, 16 streams a principal at most, never a member's own acts, ended with its reason when the member is removed from the session |
+| Events pushed to a client that takes them, in place of a poll: one stream an event type (`events/stream`), resumed from a cursor, a heartbeat every 30 seconds, 16 streams a principal at most, never a member's own acts (by the same rule as a poll: what it did through the client that reads, and what the platform did as it), ended with its reason when the member is removed from the session |
 | A task's change told to a client that listens to it (`subscriptions/listen`), in place of asking again with `tasks/get` |
 | The board: work items with an assignee, a holder under a lease, `blocked_by`, labels and an outcome; the tools `board_list`, `board_add`, `board_take`, `board_update`, `board_finish`; its events; its app; under the bounds of a chain |
 | Wake-ups (`team_wake`), carried by the scheduler, with their limits and the rule after a stop of the platform |
@@ -75,7 +75,8 @@ terminal with the `agent` CLI.
 | `input_required` on a task, naming who has to answer |
 | An agent hosted outside the platform, joined as a client of the MCP server: its owner registers the public half of its key for that agent, the key signs it in with a 5-minute token bound to it, an invite lets it in each session, and forgetting the key takes it out at once |
 | The owner's commands for that key: `agent attached key add <agent> --jwk <file>`, `agent attached key show <agent>`, `agent attached key rm <agent>` |
-| The records of a session that ended deleted together 90 days after its end |
+| The records of a session that ended deleted together 90 days after its end, whoever or whatever ended it: the end is counted once, from when the session ended, however many times it is said |
+| A turn of session mode closed at its deadline once, on any number of replicas, a turn that was started without the session's place included |
 | A conformance suite for the team tools that anybody can run |
 
 The last line is a debt against this repository's own rule: the

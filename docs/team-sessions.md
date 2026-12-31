@@ -621,7 +621,11 @@ not as a runner, not as an agent the platform runs.
 
 A session that ended is read for 90 days, then its records are deleted
 together, in one operation the platform's scheduler starts at that time:
-nothing is scanned to find what is old.
+nothing is scanned to find what is old. The 90 days count from when the
+session ended, whoever or whatever ended it (its person, the agent's owner,
+a runtime that went, an agent deleted), and they are counted once: the end
+may be said again, and the first one kept stands. Ending a session waits
+for none of this.
 
 ## Where policy is enforced
 
